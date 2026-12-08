@@ -17,46 +17,13 @@
       "php": "7.4"
     },
     "allow-plugins": {
-      "kylekatarnls/update-helper": true,
-      "dealerdirect/phpcodesniffer-composer-installer": true
+      "kylekatarnls/update-helper": true
     }
-  },
-  "require-dev": {
-    "automattic/vipwpcs": "^3.0",
-    "bordoni/phpass": "^0.3.5",
-    "codeception/module-asserts": "^1.0",
-    "codeception/module-cli": "^1.0",
-    "codeception/module-db": "^1.0",
-    "codeception/module-filesystem": "^1.0",
-    "codeception/module-phpbrowser": "^1.0",
-    "codeception/module-rest": "^1.0",
-    "codeception/module-webdriver": "^1.0",
-    "codeception/util-universalframework": "^1.0",
-    "dealerdirect/phpcodesniffer-composer-installer": "^0.7.2",
-    "fakerphp/faker": "^1.23",
-    "lucatume/wp-browser": "3.7.12",
-    "lucatume/wp-snaphot-assertions": "^1.1.0",
-    "spatie/phpunit-snapshot-assertions": "^1.4.2",
-    "stellarwp/coding-standards": "^2.1",
-    "the-events-calendar/tec-testing-facilities": "dev-master",
-    "lucatume/codeception-snapshot-assertions": "^0.4.0",
-    "slope-it/clock-mock": "^0.4.0"
   },
   "autoload": {
     "psr-4": {
       "Tribe\\Tickets\\": "src/Tribe",
       "TEC\\Tickets\\": "src/Tickets"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "TEC\\Tickets\\Flexible_Tickets\\Test\\": "tests/_support/Flexible_Tickets",
-      "TEC\\Tickets\\Tests\\Unit\\": "tests/wpunit/TEC/Tickets",
-      "TEC\\Tickets\\Tests\\Order_Modifiers_Integration\\": "tests/order_modifiers_integration",
-      "Tribe\\Tests\\Modules\\Tickets\\": "tests/_support/Modules",
-      "Tribe\\Tests\\Tickets\\": "tests/_support",
-      "Tribe\\Tickets\\Events\\Views\\": "tests/views_integration/Tribe/Tickets/Events/Views",
-      "TEC\\Tickets\\Tests\\": "tests/_support"
     }
   },
   "scripts": {

@@ -176,7 +176,8 @@ class Sessions extends Table {
 	public function token_exists_for_post( string $token, int $object_id ): bool {
 		try {
 			return tribe_is_truthy(
-				DB::get_var(
+				self::db_quietly(
+					'get_var',
 					DB::prepare(
 						'SELECT 1 FROM %i WHERE token = %s AND object_id = %d AND expiration > %d',
 						self::table_name(),
@@ -192,7 +193,6 @@ class Sessions extends Table {
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -218,7 +218,8 @@ class Sessions extends Table {
 	public function token_started_for_post( string $token, int $object_id ): bool {
 		try {
 			return tribe_is_truthy(
-				DB::get_var(
+				self::db_quietly(
+					'get_var',
 					DB::prepare(
 						'SELECT 1 FROM %i WHERE token = %s AND object_id = %d AND expiration > %d AND timer_started = 1',
 						self::table_name(),
@@ -234,7 +235,6 @@ class Sessions extends Table {
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -261,7 +261,8 @@ class Sessions extends Table {
 	 */
 	public function start_timer( string $token, int $object_id, int $expiration_timestamp ): bool {
 		try {
-			return false !== DB::query(
+			return false !== self::db_quietly(
+				'query',
 				DB::prepare(
 					'UPDATE %i SET expiration = %d, timer_started = 1 WHERE token = %s AND object_id = %d AND expiration > %d',
 					self::table_name(),
@@ -277,7 +278,6 @@ class Sessions extends Table {
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -310,14 +310,13 @@ class Sessions extends Table {
 				$object_id
 			);
 
-			return DB::query( $query ) !== false;
+			return self::db_quietly( 'query', $query ) !== false;
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to upsert the session.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -343,14 +342,13 @@ class Sessions extends Table {
 				self::table_name(),
 				$token
 			);
-			$expiration = DB::get_var( $query );
+			$expiration = self::db_quietly( 'get_var', $query );
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to get the seconds left for the token.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -386,14 +384,13 @@ class Sessions extends Table {
 				self::table_name(),
 				$token
 			);
-			$reservations = DB::get_var( $query );
+			$reservations = self::db_quietly( 'get_var', $query );
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to get the reservations for the token.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -465,7 +462,8 @@ class Sessions extends Table {
 			* A value of 0 means that the row was either not found, or it did not need to be updated.
 			* We want to fail the update if the row did not exist in the first place.
 			*/
-			$exists = DB::get_var(
+			$exists = self::db_quietly(
+				'get_var',
 				DB::prepare(
 					'SELECT token FROM %i WHERE token = %s',
 					self::table_name(),
@@ -481,7 +479,8 @@ class Sessions extends Table {
 			 * The result of this query might be 0 to indicate that the row was not updated.
 			 * We want to fail the update if the row was not updated.
 			 */
-			$updated = DB::update(
+			$updated = self::db_quietly(
+				'update',
 				self::table_name(),
 				[ 'reservations' => $reservations_json ],
 				[ 'token' => $token ],
@@ -508,7 +507,6 @@ class Sessions extends Table {
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -535,14 +533,13 @@ class Sessions extends Table {
 				$token
 			);
 
-			return DB::query( $query ) !== false;
+			return self::db_quietly( 'query', $query ) !== false;
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to delete the sessions for the token.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -568,14 +565,13 @@ class Sessions extends Table {
 				$token
 			);
 
-			return DB::query( $query ) !== false;
+			return self::db_quietly( 'query', $query ) !== false;
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to clear the reservations for the token.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -613,14 +609,13 @@ class Sessions extends Table {
 				$token
 			);
 
-			return DB::query( $query ) !== false;
+			return self::db_quietly( 'query', $query ) !== false;
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to update the expiration timestamp for the token.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
@@ -646,19 +641,91 @@ class Sessions extends Table {
 				$token
 			);
 
-			return (bool) DB::get_var( $query );
+			return tribe_is_truthy( self::db_quietly( 'get_var', $query ) );
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to get the expiration lock status for the token.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),
-					'token'  => $token,
 					'error'  => $e->getMessage(),
 				]
 			);
 
 			return false;
+		}
+	}
+
+	/**
+	 * Returns the token and object ID of the started session that expires first among the given entries.
+	 *
+	 * @since 5.31.2.1
+	 *
+	 * @param array<int,string> $entries A map from object ID to session token, as stored in the visitor's cookie.
+	 *
+	 * @return array{0: string, 1: int}|null The token and object ID, or `null` if none is found or the query fails.
+	 */
+	public function get_earliest_expiring( array $entries ): ?array {
+		if ( ! $entries ) {
+			return null;
+		}
+
+		try {
+			$tokens_placeholders     = implode( ',', array_fill( 0, count( $entries ), '%s' ) );
+			$object_ids_placeholders = implode( ',', array_fill( 0, count( $entries ), '%d' ) );
+			$tokens_interval         = DB::prepare( $tokens_placeholders, ...array_values( $entries ) );
+			$object_ids_interval     = DB::prepare( $object_ids_placeholders, ...array_keys( $entries ) );
+
+			$earliest = self::db_quietly(
+				'get_row',
+				DB::prepare(
+					"SELECT object_id, token FROM %i WHERE token IN ({$tokens_interval}) AND object_id IN ({$object_ids_interval}) AND timer_started = 1 ORDER BY expiration ASC LIMIT 1",
+					self::table_name()
+				)
+			);
+		} catch ( Exception $e ) {
+			$this->log_error(
+				'Failed to look up the earliest expiring session.',
+				[
+					'source' => __METHOD__,
+					'code'   => $e->getCode(),
+					'error'  => $e->getMessage(),
+				]
+			);
+
+			return null;
+		}
+
+		if ( ! $earliest ) {
+			return null;
+		}
+
+		return [ $earliest->token, $earliest->object_id ];
+	}
+
+	/**
+	 * Runs a DB query on the sessions table without letting wpdb write it to the PHP error log.
+	 *
+	 * The SQL carries the session token, and wpdb logs the full SQL of a failed query. With its
+	 * errors suppressed, wpdb still records the error, so the DB wrapper still throws and the
+	 * caller logs the failure without the token.
+	 * Query filters that run during the call, including third-party ones, also see wpdb errors suppressed.
+	 *
+	 * @since 5.31.2.1
+	 *
+	 * @param string $method  The DB method to call, e.g. `get_var`.
+	 * @param mixed  ...$args The arguments to pass to the DB method.
+	 *
+	 * @return mixed The DB method's return value.
+	 */
+	private static function db_quietly( string $method, ...$args ) {
+		global $wpdb;
+		$suppressed = $wpdb->suppress_errors( true );
+
+		try {
+			return DB::$method( ...$args );
+		} finally {
+			$wpdb->suppress_errors( $suppressed );
 		}
 	}
 }

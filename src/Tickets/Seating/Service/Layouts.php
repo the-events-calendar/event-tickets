@@ -345,10 +345,11 @@ class Layouts {
 		$this->log_error(
 			'Failed to delete the layout from the service.',
 			[
-				'source'   => __METHOD__,
-				'code'     => $code,
-				'url'      => $url,
-				'response' => $response,
+				'source'      => __METHOD__,
+				'code'        => $code,
+				'url'         => $url,
+				'error'       => is_wp_error( $response ) ? $response->get_error_message() : '',
+				'body_length' => strlen( wp_remote_retrieve_body( $response ) ),
 			]
 		);
 
@@ -400,10 +401,11 @@ class Layouts {
 			$this->log_error(
 				'Failed to Add new layout to the service.',
 				[
-					'source'   => __METHOD__,
-					'code'     => $code,
-					'url'      => $url,
-					'response' => $response,
+					'source'      => __METHOD__,
+					'code'        => $code,
+					'url'         => $url,
+					'error'       => is_wp_error( $response ) ? $response->get_error_message() : '',
+					'body_length' => strlen( wp_remote_retrieve_body( $response ) ),
 				]
 			);
 			return false;
@@ -462,10 +464,11 @@ class Layouts {
 			$this->log_error(
 				'Failed to duplicate layout in the service.',
 				[
-					'source'   => __METHOD__,
-					'code'     => $code,
-					'url'      => $url,
-					'response' => $response,
+					'source'      => __METHOD__,
+					'code'        => $code,
+					'url'         => $url,
+					'error'       => is_wp_error( $response ) ? $response->get_error_message() : '',
+					'body_length' => strlen( wp_remote_retrieve_body( $response ) ),
 				]
 			);
 			return false;

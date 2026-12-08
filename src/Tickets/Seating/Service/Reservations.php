@@ -118,8 +118,8 @@ class Reservations {
 			$this->log_error(
 				'Cancelling the reservations.',
 				[
-					'source' => __METHOD__,
-					'body'   => substr( wp_remote_retrieve_body( $response ), 0, 100 ),
+					'source'      => __METHOD__,
+					'body_length' => strlen( wp_remote_retrieve_body( $response ) ),
 				]
 			);
 
@@ -207,8 +207,8 @@ class Reservations {
 			$this->log_error(
 				'Looking up the reservations.',
 				[
-					'source' => __METHOD__,
-					'body'   => substr( wp_remote_retrieve_body( $response ), 0, 100 ),
+					'source'      => __METHOD__,
+					'body_length' => strlen( wp_remote_retrieve_body( $response ) ),
 				]
 			);
 
@@ -319,8 +319,8 @@ class Reservations {
 			$this->log_error(
 				'Confirming the reservations.',
 				[
-					'source' => __METHOD__,
-					'body'   => substr( wp_remote_retrieve_body( $response ), 0, 100 ),
+					'source'      => __METHOD__,
+					'body_length' => strlen( wp_remote_retrieve_body( $response ) ),
 				]
 			);
 

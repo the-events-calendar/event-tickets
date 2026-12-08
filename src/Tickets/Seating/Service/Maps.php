@@ -277,10 +277,11 @@ class Maps {
 		$this->log_error(
 			'Failed to delete the map from the service.',
 			[
-				'source'   => __METHOD__,
-				'code'     => $code,
-				'url'      => $url,
-				'response' => $response,
+				'source'      => __METHOD__,
+				'code'        => $code,
+				'url'         => $url,
+				'error'       => is_wp_error( $response ) ? $response->get_error_message() : '',
+				'body_length' => strlen( wp_remote_retrieve_body( $response ) ),
 			]
 		);
 

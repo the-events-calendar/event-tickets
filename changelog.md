@@ -1,5 +1,9 @@
 # Changelog
 
+### [5.31.2.1] 2026-12-03
+
+* Security - Improved how Assigned Seating manages seat selection sessions.
+
 ### [5.31.2] 2026-11-25
 
 * Fix - Allowed new users to activate their accounts on multisite networks with Event Tickets network activated, instead of the activation link ending in a critical error.

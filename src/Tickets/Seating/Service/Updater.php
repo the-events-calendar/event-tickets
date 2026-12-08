@@ -129,6 +129,7 @@ class Updater {
 	 * Stores the fetched data from the service with the provided callback.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.2.1 Logged the error message of a request that fails before any response.
 	 *
 	 * @param callable $insert The callback to use to insert the data into the database.
 	 *
@@ -165,6 +166,7 @@ class Updater {
 					[
 						'source' => __METHOD__,
 						'code'   => $code,
+						'error'  => is_wp_error( $response ) ? $response->get_error_message() : '',
 					]
 				);
 
@@ -179,8 +181,8 @@ class Updater {
 				$this->log_error(
 					'Decoding the service response body.',
 					[
-						'source' => __METHOD__,
-						'body'   => substr( $body, 0, 100 ),
+						'source'      => __METHOD__,
+						'body_length' => strlen( $body ),
 					]
 				);
 
@@ -195,8 +197,8 @@ class Updater {
 				$this->log_error(
 					'Malformed response body from service.',
 					[
-						'source' => __METHOD__,
-						'body'   => substr( $body, 0, 100 ),
+						'source'      => __METHOD__,
+						'body_length' => strlen( $body ),
 					]
 				);
 

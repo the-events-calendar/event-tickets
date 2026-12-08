@@ -9,7 +9,6 @@
 
 namespace TEC\Tickets\Seating\Frontend;
 
-use TEC\Common\StellarWP\DB\DB;
 use TEC\Tickets\Seating\Service\Reservations;
 use TEC\Tickets\Seating\Tables\Sessions;
 
@@ -244,29 +243,14 @@ class Session {
 	 *
 	 * @since 5.16.0
 	 * @since 5.29.5.1 Skip sessions whose timer was never started.
+	 * @since 5.31.2.1 Looked up through `Sessions::get_earliest_expiring()`, which returns `null` when the query fails.
 	 *
 	 * @param array<string,string> $cookie_entries The entries from the cookie. A map from object ID to token.
 	 *
 	 * @return array{0: string, 1: int}|null The token and object ID from the cookie, or `null` if not found.
 	 */
 	public function pick_earliest_expiring_token_object_id( array $cookie_entries ): ?array {
-		$tokens_interval_p     = implode( ',', array_fill( 0, count( $cookie_entries ), '%s' ) );
-		$object_ids_interval_p = implode( ',', array_fill( 0, count( $cookie_entries ), '%d' ) );
-		$tokens_interval       = DB::prepare( $tokens_interval_p, ...array_values( $cookie_entries ) );
-		$object_ids_interval   = DB::prepare( $object_ids_interval_p, ...array_keys( $cookie_entries ) );
-
-		$query = DB::prepare(
-			"SELECT object_id, token FROM %i WHERE token IN ({$tokens_interval}) AND object_id IN ({$object_ids_interval}) AND timer_started = 1 ORDER BY expiration ASC LIMIT 1",
-			Sessions::table_name()
-		);
-
-		$earliest = DB::get_row( $query );
-
-		if ( ! $earliest ) {
-			return null;
-		}
-
-		return [ $earliest->token, $earliest->object_id ];
+		return $this->sessions->get_earliest_expiring( $cookie_entries );
 	}
 
 	/**

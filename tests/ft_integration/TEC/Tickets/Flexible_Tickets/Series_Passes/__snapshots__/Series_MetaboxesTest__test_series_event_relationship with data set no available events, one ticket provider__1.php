@@ -1,1 +1,0 @@
-<?php return 'No events available to attach to a series.The ecommerce provider for events must match the provider for the Series. Events with a mismatched provider will not be listed. Change the provider using the <em>Payment provider</em> option in the tickets settings.';

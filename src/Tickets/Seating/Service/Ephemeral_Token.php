@@ -153,8 +153,8 @@ class Ephemeral_Token {
 			$this->log_error(
 				'Malformed ephemeral token response body from service.',
 				[
-					'source' => __METHOD__,
-					'body'   => substr( $body, 0, 100 ),
+					'source'      => __METHOD__,
+					'body_length' => strlen( $body ),
 				]
 			);
 
