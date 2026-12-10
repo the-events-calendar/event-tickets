@@ -248,10 +248,12 @@ class Sessions extends Table {
 	 *
 	 * The row is created when the Seating service issues the token, carrying the token's own longer
 	 * lifetime; starting the timer shortens it. Re-opening the seat selection starts the timer again,
-	 * and the `expiration >` guard is what stops that second start from extending a running hold.
+	 * and `LEAST()` is what stops that second start from extending a running hold. A live session whose
+	 * expiration is already earlier than the timer's keeps it, and is still marked as started.
 	 *
 	 * @since 5.29.5
 	 * @since 5.29.5.1 Marked the session as started, so an issued token can be told from a used one.
+	 * @since 5.31.3 Marked a live session as started even when it already expires before the timer would.
 	 *
 	 * @param string $token                The session token to start the timer for.
 	 * @param int    $object_id            The post ID the token was issued for.
@@ -264,12 +266,12 @@ class Sessions extends Table {
 			return false !== self::db_quietly(
 				'query',
 				DB::prepare(
-					'UPDATE %i SET expiration = %d, timer_started = 1 WHERE token = %s AND object_id = %d AND expiration > %d',
+					'UPDATE %i SET expiration = LEAST( expiration, %d ), timer_started = 1 WHERE token = %s AND object_id = %d AND expiration > %d',
 					self::table_name(),
 					$expiration_timestamp,
 					$token,
 					$object_id,
-					$expiration_timestamp
+					time()
 				)
 			);
 		} catch ( Exception $e ) {
@@ -583,36 +585,81 @@ class Sessions extends Table {
 	/**
 	 * Updates a session expiration timestamp by its token.
 	 *
-	 * Note the expiration will not be updated if the lock is set.
+	 * Note the expiration will not be updated if the lock is set, or if the session already expired.
+	 *
+	 * The checks are part of the update itself, so a session that expires between a caller's own check and
+	 * this call is left expired.
 	 *
 	 * @since 5.17.0
+	 * @since 5.31.3 Leave an expired session expired, and return `true` only when a session was updated.
 	 *
 	 * @param string $token     The token to update the session for.
 	 * @param int    $timestamp The UNIX timestamp to update the expiration to.
 	 * @param bool   $lock      Whether to lock the expiration timestamp or not. Locking the expiration timestamp
 	 *                          will prevent further changes until unlocked.
 	 *
-	 * @return bool Whether the expiration timestamp was updated or not. If a lock is set previously to this call,
-	 *              then the method will return `false`.
+	 * @return bool Whether the expiration timestamp was updated or not. Returns `false` when the session is locked,
+	 *              expired, or already has the given expiration and lock, as then nothing changed.
 	 */
 	public function set_token_expiration_timestamp( string $token, int $timestamp, bool $lock = false ) {
-		if ( $this->is_locked( $token ) ) {
-			return false;
-		}
-
 		try {
-			$query = DB::prepare(
-				'UPDATE %i SET expiration = %d, expiration_lock = %d WHERE token = %s AND expiration_lock = 0',
-				self::table_name(),
-				$timestamp,
-				(int) $lock,
-				$token
+			return 1 === self::db_quietly(
+				'query',
+				DB::prepare(
+					'UPDATE %i SET expiration = %d, expiration_lock = %d WHERE token = %s AND expiration_lock = 0 AND expiration > %d',
+					self::table_name(),
+					$timestamp,
+					$lock ? 1 : 0,
+					$token,
+					time()
+				)
 			);
-
-			return self::db_quietly( 'query', $query ) !== false;
 		} catch ( Exception $e ) {
 			$this->log_error(
 				'Failed to update the expiration timestamp for the token.',
+				[
+					'source' => __METHOD__,
+					'code'   => $e->getCode(),
+					'error'  => $e->getMessage(),
+				]
+			);
+
+			return false;
+		}
+	}
+
+	/**
+	 * Moves a live, started session into the checkout grace period and locks its expiration.
+	 *
+	 * The checks are part of the update itself, so a session that expires, is locked, belongs to another
+	 * post, or never had its timer started is never moved, even when that changes between a caller's own
+	 * checks and this call.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param string $token     The session token to move into the grace period.
+	 * @param int    $object_id The post ID the token was issued for.
+	 * @param int    $timestamp The UNIX timestamp the grace period ends at.
+	 *
+	 * @return bool Whether the session was moved into the grace period.
+	 */
+	public function pause_for_checkout( string $token, int $object_id, int $timestamp ): bool {
+		try {
+			/* The update always flips the lock from 0 to 1, so a matched row is always a changed row. */
+			return 1 === self::db_quietly(
+				'query',
+				DB::prepare(
+					'UPDATE %i SET expiration = %d, expiration_lock = 1 WHERE token = %s AND object_id = %d AND expiration > %d AND expiration_lock = 0 AND timer_started = 1',
+					self::table_name(),
+					$timestamp,
+					$token,
+					$object_id,
+					time()
+				)
+			);
+		} catch ( Exception $e ) {
+			$this->log_error(
+				'Failed to move the session into the checkout grace period.',
 				[
 					'source' => __METHOD__,
 					'code'   => $e->getCode(),

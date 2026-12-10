@@ -14,6 +14,7 @@ use TEC\Tickets\Commerce\Module;
 use TEC\Tickets\Commerce\Order_Modifiers\Modifiers\Fee_Modifier_Manager as Manager;
 use TEC\Tickets\Commerce\Order_Modifiers\Repositories\Order_Modifier_Relationship as Relationships;
 use TEC\Tickets\Commerce\Order_Modifiers\Traits\Fee_Types;
+use TEC\Tickets\Event;
 use WP_Error;
 use TEC\Common\Contracts\Container;
 use TEC\Tickets\Seating\Logging;
@@ -376,6 +377,7 @@ class Fees extends Base_API {
 	 * Save the fees for a ticket.
 	 *
 	 * @since 5.18.0
+	 * @since 5.31.3 Nothing is saved when the ticket is not attached to the post.
 	 *
 	 * @param int   $post_id     The post ID.
 	 * @param int   $ticket_id   The ticket ID.
@@ -385,6 +387,10 @@ class Fees extends Base_API {
 	 */
 	public function save_fees_for_ticket( $post_id, $ticket_id, $ticket_data ) {
 		if ( ! isset( $ticket_data['tribe-ticket']['fees']['selected_fees'] ) ) {
+			return;
+		}
+
+		if ( ! Event::ticket_belongs_to_post( absint( $ticket_id ), absint( $post_id ) ) ) {
 			return;
 		}
 

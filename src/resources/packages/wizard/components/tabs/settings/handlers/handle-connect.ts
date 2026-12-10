@@ -12,6 +12,7 @@ interface HandleConnectParams {
 	updateSettings: ( settings: Record< string, any > ) => void;
 	setConnectionStatus: ( status: string ) => void;
 	apiEndpoint: string;
+	resumeTab: number; // The tab the wizard reopens on after the gateway's signup redirect.
 }
 
 /**
@@ -30,6 +31,7 @@ const handleConnect = async ( {
 	updateSettings,
 	setConnectionStatus,
 	apiEndpoint,
+	resumeTab,
 }: HandleConnectParams ): Promise< void > => {
 	setConnectionStatus( 'connecting' );
 
@@ -58,7 +60,7 @@ const handleConnect = async ( {
 			// Before redirecting, save that we've initiated connection
 			updateSettings( {
 				connecting: true,
-				currentTab: 2,
+				currentTab: resumeTab,
 			} );
 			window.location.href = result.signup_url;
 		} else {

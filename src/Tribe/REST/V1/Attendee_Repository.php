@@ -79,6 +79,8 @@ class Tribe__Tickets__REST__V1__Attendee_Repository
 	 * Overrides the base `order_by` method to map and convert some REST API
 	 * specific criteria.
 	 *
+	 * @since 5.31.3 Maps `id` to the uppercase `ID` key that WP_Query orders by.
+	 *
 	 * @param string $order_by The post field, custom field or alias key to order posts by.
 	 * @param string $order The order direction; optional; shortcut for the `order` method; defaults
 	 *                      to `DESC`.
@@ -89,7 +91,7 @@ class Tribe__Tickets__REST__V1__Attendee_Repository
 		$map = array(
 			'date'      => 'date',
 			'relevance' => 'relevance',
-			'id'        => 'id',
+			'id'        => 'ID',
 			'include'   => 'meta_value_num',
 			'title'     => 'full_name',
 			'slug'      => 'name',

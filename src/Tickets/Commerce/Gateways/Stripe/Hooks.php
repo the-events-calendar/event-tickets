@@ -2,7 +2,6 @@
 
 namespace TEC\Tickets\Commerce\Gateways\Stripe;
 
-use TEC\Tickets\Commerce\Module;
 use TEC\Tickets\Commerce\Notice_Handler;
 use TEC\Tickets\Commerce\Status\Completed;
 use TEC\Tickets\Commerce\Success;
@@ -388,11 +387,12 @@ class Hooks extends \TEC\Common\Contracts\Service_Provider {
 	 *
 	 * @since 5.3.0
 	 * @since 5.6.3   Added check for ajax call, and additional logic to only run logic on checkout page and when Stripe is connected.
+	 * @since 5.31.3     Run on the Stripe settings tab (`tab=stripe`): the checkout check never matched on `admin_init` and made it always bail. Only known Stripe notice slugs are shown, and only to users who can manage the settings.
 	 */
 	public function handle_stripe_errors() {
 
-		// Bail out if not on Stripe Settings Page or TicketsCommerce Checkout page.
-		if ( ! tribe( Admin_Settings::class )->is_on_tab_section( 'payments', 'stripe' ) || ! tribe( Module::class )->is_checkout_page() ) {
+		// Bail out if not on the Stripe settings tab, or for a user who cannot manage the settings.
+		if ( ! tribe( Admin_Settings::class )->is_on_tab( Gateway::get_key() ) || ! current_user_can( Pages::get_capability() ) ) {
 			return;
 		}
 
@@ -415,11 +415,14 @@ class Hooks extends \TEC\Common\Contracts\Service_Provider {
 
 		tribe( Settings::class )->alert_currency_mismatch();
 
-		if ( empty( tribe_get_request_var( 'tc-stripe-error' ) ) ) {
+		$error = tribe_get_request_var( 'tc-stripe-error' );
+
+		// Only Stripe's own notices: the list also holds the PayPal and Square ones.
+		if ( ! is_string( $error ) || 0 !== strpos( $error, 'tc-stripe-' ) || ! tribe( Notice_Handler::class )->message_slug_exists( $error ) ) {
 			return;
 		}
 
-		return tribe( Notice_Handler::class )->trigger_admin( tribe_get_request_var( 'tc-stripe-error' ) );
+		return tribe( Notice_Handler::class )->trigger_admin( $error );
 	}
 
 	/**

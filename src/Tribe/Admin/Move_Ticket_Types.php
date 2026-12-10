@@ -89,6 +89,7 @@ class Tribe__Tickets__Admin__Move_Ticket_Types extends Tribe__Tickets__Admin__Mo
 	 *
 	 * @since 4.10.9 Use customizable ticket name functions.
 	 * @since 5.30.3    Requires the user to edit the ticket's current post and a ticketable destination.
+	 * @since 5.31.3 Refuses a Series Pass going to a non-Series post and any other ticket type going to a Series.
 	 */
 	public function move_ticket_type_requests() {
 		$args = wp_parse_args( $_POST, array(
@@ -133,6 +134,20 @@ class Tribe__Tickets__Admin__Move_Ticket_Types extends Tribe__Tickets__Admin__Mo
 			wp_send_json_error(
 				[
 					'message' => esc_html__( 'You do not have permission to perform this action. Please reload the page.', 'event-tickets' ),
+				]
+			);
+		}
+
+		if ( ! $this->filter_post_types_for_ticket_type( [ get_post_type( $destination_id ) ], $ticket_type_id ) ) {
+			wp_send_json_error(
+				[
+					'message' => esc_html(
+						sprintf(
+							// translators: %1$s is the ticket type label.
+							__( '%1$s type could not be moved: it cannot be added to the selected post.', 'event-tickets' ),
+							tribe_get_ticket_label_singular( 'move_ticket_type_error' )
+						)
+					),
 				]
 			);
 		}

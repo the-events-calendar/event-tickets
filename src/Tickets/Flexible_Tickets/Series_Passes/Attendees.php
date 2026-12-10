@@ -1535,6 +1535,7 @@ class Attendees extends Controller {
 	 * before the move happens.
 	 *
 	 * @since 5.8.3
+	 * @since 5.31.3 Stop syncing the clone meta deletions to the original Series Pass Attendee while deleting the clones.
 	 *
 	 * @param int[] $attendee_ids The original list of Attendee IDs to move.
 	 *
@@ -1563,6 +1564,7 @@ class Attendees extends Controller {
 			$clones = tribe_attendees()
 				->where( 'meta_equals', self::CLONE_META_KEY, $series_pass_attendee )
 				->get_ids( true );
+			$this->unsubscribe_from_attendee_updates();
 			foreach ( $clones as $clone_id ) {
 				if ( ! ( wp_delete_post( $clone_id, true ) ) ) {
 					do_action(
@@ -1578,6 +1580,7 @@ class Attendees extends Controller {
 					);
 				}
 			}
+			$this->subscribe_to_attendee_updates();
 		}
 
 		return array_values( array_unique( array_filter( $move_ids ) ) );

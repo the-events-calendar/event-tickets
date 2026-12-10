@@ -7,7 +7,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { MODAL_STORE_KEY, SETTINGS_STORE_KEY } from '../../data';
 import { API_ENDPOINT } from '../../data/settings/constants';
 
-const SkipButton = ( { skipToNextTab, currentTab, buttonText = __( 'Skip step', 'event-tickets' ) } ) => {
+const SkipButton = ( { skipToNextTab, tabIndex, isLastTab, buttonText = __( 'Skip step', 'event-tickets' ) } ) => {
 	const skipTab = useDispatch( SETTINGS_STORE_KEY ).skipTab;
 	const closeModal = useDispatch( MODAL_STORE_KEY ).closeModal;
 
@@ -20,13 +20,10 @@ const SkipButton = ( { skipToNextTab, currentTab, buttonText = __( 'Skip step', 
 	useEffect( () => {
 		const handleSkipWizard = async () => {
 			// Mark tab as skipped.
-			skipTab( currentTab );
+			skipTab( tabIndex );
 
-			const settings = getSettings();
-
-			if ( currentTab === 4 ) {
-				settings.finished = true;
-			}
+			// A copy: getSettings() returns the store's own state.
+			const settings = { ...getSettings(), ...( isLastTab && { finished: true } ) };
 
 			const result = await apiFetch( {
 				method: 'POST',
@@ -39,7 +36,7 @@ const SkipButton = ( { skipToNextTab, currentTab, buttonText = __( 'Skip step', 
 			} );
 
 			if ( result.success ) {
-				if ( currentTab < 4 ) {
+				if ( ! isLastTab ) {
 					skipToNextTab();
 				} else {
 					setTimeout( () => {

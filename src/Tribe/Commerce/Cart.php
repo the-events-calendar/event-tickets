@@ -1,5 +1,7 @@
 <?php
 
+use TEC\Tickets\Legacy_Cart\Ticket_Validator;
+
 /**
  * Class Tribe__Tickets__Commerce__Cart
  */
@@ -18,6 +20,7 @@ class Tribe__Tickets__Commerce__Cart {
 	 * Process cart on any given (non-admin) page.
 	 *
 	 * @since 4.11.0
+	 * @since 5.31.3 Sends Tribe Commerce back to the post with an error, not to checkout, when the cart update is rejected.
 	 */
 	public function process_cart() {
 		$has_tickets = tec_get_request_var( 'tribe_tickets_ar' );
@@ -116,6 +119,18 @@ class Tribe__Tickets__Commerce__Cart {
 
 		// Tribe Commerce needs to be redirected to the checkout URL from here.
 		if ( $is_tribe_commerce ) {
+			// A rejected update left the stored cart as it was, so its checkout would not be what the visitor sent.
+			if ( is_wp_error( $response ) ) {
+				$post_url = $post_id ? get_permalink( $post_id ) : false;
+
+				if ( $post_url ) {
+					wp_safe_redirect( add_query_arg( [ 'tpp_error' => -1 ], $post_url ) );
+					die();
+				}
+
+				return;
+			}
+
 			$data = $this->get( [
 				'post_id'  => $post_id,
 				'provider' => $provider,
@@ -143,6 +158,7 @@ class Tribe__Tickets__Commerce__Cart {
 	 * Get cart data.
 	 *
 	 * @since 4.11.0
+	 * @since 5.31.3 Leaves out a stored ticket the visitor cannot read.
 	 *
 	 * @param array $args {
 	 *      List of arguments for getting cart.
@@ -235,7 +251,7 @@ class Tribe__Tickets__Commerce__Cart {
 				$quantity  = $ticket['quantity'];
 
 				// Skip ticket if it has no quantity or is not accessible.
-				if ( $quantity < 1 || ! $handler->is_ticket_readable( $ticket_id ) ) {
+				if ( $quantity < 1 || true !== $handler->is_ticket_readable( $ticket_id ) ) {
 					continue;
 				}
 
@@ -322,6 +338,7 @@ class Tribe__Tickets__Commerce__Cart {
 	 * Update cart data.
 	 *
 	 * @since 4.11.0
+	 * @since 5.31.3 Rejects the update, before any change, when a ticket cannot be bought from the post through the provider.
 	 *
 	 * @param array $args {
 	 *      List of arguments for updating cart.
@@ -351,6 +368,9 @@ class Tribe__Tickets__Commerce__Cart {
 				'provider'  => $provider,
 			];
 
+			/** @var Ticket_Validator $validator */
+			$validator = tribe( Ticket_Validator::class );
+
 			// Setup tickets.
 			foreach ( $tickets as $k => $ticket ) {
 				$ticket = array_merge( $defaults, $ticket );
@@ -363,6 +383,19 @@ class Tribe__Tickets__Commerce__Cart {
 					unset( $tickets[ $k ] );
 
 					continue;
+				}
+
+				// A quantity of 0 only removes the ticket from the cart.
+				if ( 0 < $ticket['quantity'] ) {
+					$error = $validator->validate(
+						$ticket['ticket_id'],
+						absint( $post_id ),
+						is_string( $ticket['provider'] ) ? $ticket['provider'] : ''
+					);
+
+					if ( $error ) {
+						return $error;
+					}
 				}
 
 				// Update ticket in array for use later.

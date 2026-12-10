@@ -162,12 +162,19 @@ class Controller extends Controller_Contract {
 	 * Redirects users to the Guided Setup page when accessing any TEC settings or management page for the first time.
 	 *
 	 * @since 5.23.0
+	 * @since 5.31.3 Skip users who cannot access the Guided Setup page.
 	 *
 	 * @return void
 	 */
 	public function redirect_tec_pages_to_guided_setup(): void {
 		// Early bail if already on guided setup page.
 		if ( Landing_Page::$slug === tec_get_request_var( 'page' ) ) {
+			return;
+		}
+
+		// Do not send users to a page they cannot open. Leave the activation transients in place,
+		// so a user who can open the page is still greeted when they next load the admin.
+		if ( ! current_user_can( $this->container->get( Landing_Page::class )->required_capability() ) ) {
 			return;
 		}
 

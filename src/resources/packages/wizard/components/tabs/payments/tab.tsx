@@ -14,7 +14,7 @@ import SquareLogo from './img/square';
 import CheckIcon from './img/check';
 import ErrorIcon from './img/error';
 
-const PaymentsContent = ( { moveToNextTab, skipToNextTab } ) => {
+const PaymentsContent = ( { moveToNextTab, skipToNextTab, tabIndex, isLastTab } ) => {
 	const { paymentOption, isConnected } = useSelect(
 		( select ) => ( {
 			paymentOption: select( SETTINGS_STORE_KEY ).getSetting( 'paymentOption' ),
@@ -30,7 +30,7 @@ const PaymentsContent = ( { moveToNextTab, skipToNextTab } ) => {
 	const updateSettings = useDispatch( SETTINGS_STORE_KEY ).updateSettings;
 
 	const tabSettings = {
-		currentTab: 2,
+		currentTab: tabIndex,
 		action_nonce: actionNonce,
 		gateway: paymentOption,
 	};
@@ -160,11 +160,12 @@ const PaymentsContent = ( { moveToNextTab, skipToNextTab } ) => {
 					) : (
 						<NextButton
 							tabSettings={ tabSettings }
+							isLastTab={ isLastTab }
 							moveToNextTab={ moveToNextTab }
 							onSuccess={ () => {} }
 						/>
 					) }
-					<SkipButton skipToNextTab={ skipToNextTab } currentTab={ 2 } />
+					<SkipButton skipToNextTab={ skipToNextTab } tabIndex={ tabIndex } isLastTab={ isLastTab } />
 				</div>
 			</div>
 		</>

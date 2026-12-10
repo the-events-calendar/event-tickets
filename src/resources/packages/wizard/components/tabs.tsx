@@ -254,6 +254,8 @@ const OnboardingTabs = () => {
 						<TabContent
 							moveToNextTab={ moveToNextTab }
 							skipToNextTab={ skipToNextTab }
+							tabIndex={ index }
+							isLastTab={ index === tabsState.length - 1 }
 							addTab={ addTab }
 							updateTab={ updateTab }
 							reorderTabs={ reorderTabs }

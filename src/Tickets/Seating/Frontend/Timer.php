@@ -679,6 +679,7 @@ class Timer extends Controller_Contract {
 	 *
 	 * @since 5.17.0
 	 * @since 5.29.5.1 Stop acting on a request that failed its own checks.
+	 * @since 5.31.3 Require a session whose timer was started, and extend only the session of the requested post.
 	 *
 	 * @return void  The AJAX response is sent back to the browser.
 	 */
@@ -690,6 +691,18 @@ class Timer extends Controller_Contract {
 		}
 
 		[ $token, $post_id ] = $token_and_post_id;
+
+		/* Seats are reserved only for a session whose timer was started; any other session has nothing to hold through checkout. */
+		if ( ! $this->sessions->token_started_for_post( $token, $post_id ) ) {
+			wp_send_json_error(
+				[
+					'error' => 'Invalid session token',
+				],
+				403
+			);
+
+			return;
+		}
 
 		$has_tickets_available = $this->frontend->get_events_ticket_capacity_for_seating( $post_id );
 
@@ -705,11 +718,11 @@ class Timer extends Controller_Contract {
 		}
 
 		// From this moment, give the user about 60 seconds to complete the checkout flow.
-		$grace_time         = $this->get_checkout_grace_time();
-		$updated_expiration = $this->sessions->set_token_expiration_timestamp( $token, time() + $grace_time, true );
+		$grace_time = $this->get_checkout_grace_time();
+		$paused     = $this->sessions->pause_for_checkout( $token, $post_id, time() + $grace_time );
 
-		// If no tickets are available or the timestamp expiration update failed, the users should be interrupted.
-		$seconds_left = $updated_expiration !== false ? $this->sessions->get_seconds_left( $token ) : 0;
+		// If the session could not be moved into the grace period, the users should be interrupted.
+		$seconds_left = $paused ? $this->sessions->get_seconds_left( $token ) : 0;
 
 		wp_send_json_success(
 			[

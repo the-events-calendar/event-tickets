@@ -12,9 +12,12 @@ namespace TEC\Tickets\Seating;
 use TEC\Common\Asset;
 use TEC\Common\Editor\Canvas_Styles;
 use TEC\Common\StellarWP\Assets\Assets;
+use TEC\Events_Pro\Custom_Tables\V1\Models\Provisional_Post;
+use TEC\Events_Pro\Custom_Tables\V1\Models\Series_Relationship;
 use TEC\Tickets\Seating\Service\Service;
 use Tribe__Tickets__Main as Tickets;
 use TEC\Tickets\Commerce\Ticket;
+use TEC\Tickets\Event;
 use Tribe__Tickets__Tickets as Tribe_Tickets;
 use WP_Post;
 use WP_REST_Request;
@@ -47,6 +50,7 @@ class Editor extends \TEC\Common\Contracts\Provider\Controller {
 	 *
 	 * @since 5.16.0
 	 * @since 5.31.2 Layouts and seat types are no longer requested from the service when there is no license.
+	 * @since 5.31.3 A saved post without tickets is offered Assigned Seating, as a new post is, unless General Admission was picked or it is an event in a Series.
 	 *
 	 * @return array{
 	 *     isUsingAssignedSeating: bool,
@@ -68,7 +72,7 @@ class Editor extends \TEC\Common\Contracts\Provider\Controller {
 			$event_capacity            = 0;
 		} else {
 			$post_id                   = get_the_ID();
-			$is_using_assigned_seating = tribe_is_truthy( get_post_meta( $post_id, Meta::META_KEY_ENABLED, true ) );
+			$is_using_assigned_seating = $this->is_using_assigned_seating( $post_id );
 			$layout_id                 = get_post_meta( $post_id, Meta::META_KEY_LAYOUT_ID, true );
 			$seat_types_by_post_id     = [];
 			$is_layout_locked          = ! empty( $layout_id );
@@ -110,6 +114,42 @@ class Editor extends \TEC\Common\Contracts\Provider\Controller {
 				'connectUrl' => $service_status->get_connect_url(),
 			],
 		];
+	}
+
+	/**
+	 * Whether a saved post uses Assigned Seating, or is offered it because it has no tickets yet and is not in a Series.
+	 *
+	 * The seating license is not checked here.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param int $post_id The ID of the saved post being edited.
+	 *
+	 * @return bool Whether the block editor starts the post on Assigned Seating.
+	 */
+	public function is_using_assigned_seating( int $post_id ): bool {
+		$enabled_meta = get_post_meta( $post_id, Meta::META_KEY_ENABLED, true );
+
+		if ( tribe_is_truthy( $enabled_meta ) ) {
+			return true;
+		}
+
+		/*
+		 * The '0' the block editor stores when General Admission is picked is kept, so the choice survives
+		 * a reload; the editor keeps offering it while the layout is not locked.
+		 */
+		if ( '0' === $enabled_meta ) {
+			return false;
+		}
+
+		foreach ( tribe_tickets()->where( 'event', $post_id )->get_ids( true ) as $ticket_id ) {
+			if ( $ticket_id ) {
+				return false;
+			}
+		}
+
+		/* Without tickets the choice is still open, so it defaults to Assigned Seating as on a new post; events in a series cannot use it. */
+		return ! $this->is_event_in_series( $post_id );
 	}
 
 	/**
@@ -302,6 +342,7 @@ class Editor extends \TEC\Common\Contracts\Provider\Controller {
 	 * Saves the seating details of a ticket from the POST or PUT request data sent to the REST API.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.3 Nothing is saved when the ticket is not attached to the post.
 	 *
 	 * @param int                 $post_id   The ID of the post the ticket is attached to.
 	 * @param int                 $ticket_id The ID of the ticket.
@@ -318,6 +359,10 @@ class Editor extends \TEC\Common\Contracts\Provider\Controller {
 			$body['tribe-ticket']['seating']['layoutId']
 		)
 		) {
+			return;
+		}
+
+		if ( ! Event::ticket_belongs_to_post( absint( $ticket_id ), absint( $post_id ) ) ) {
 			return;
 		}
 
@@ -339,5 +384,34 @@ class Editor extends \TEC\Common\Contracts\Provider\Controller {
 		} else {
 			delete_post_meta( $ticket_id, Meta::META_KEY_SEAT_TYPE );
 		}
+	}
+
+	/**
+	 * Whether the post is an event that belongs to a Series.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param int $post_id The ID of the post being edited.
+	 *
+	 * @return bool Whether the post is an event in a Series; always false when the Events Calendar Pro custom tables are not fully activated.
+	 */
+	private function is_event_in_series( int $post_id ): bool {
+		/* Events Calendar Pro loads the class even with its custom tables off; the relationships table exists only once they are fully activated. */
+		if ( ! did_action( 'tec_events_pro_custom_tables_v1_fully_activated' ) ) {
+			return false;
+		}
+
+		/* An occurrence is edited under its provisional ID, while its Series relationship is stored under the event's post ID. */
+		$provisional_post = tribe( Provisional_Post::class );
+		if ( $provisional_post->is_provisional_post_id( $post_id ) ) {
+			$post_id = $provisional_post->get_occurrence_post_id( $post_id );
+		}
+
+		if ( ! tribe_is_event( $post_id ) ) {
+			return false;
+		}
+
+		/* The same lookup that sets the block editor's `isInSeries`, which shows the Series notice in place of the layout. */
+		return null !== Series_Relationship::find( $post_id, 'event_post_id' );
 	}
 }

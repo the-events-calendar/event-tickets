@@ -1,5 +1,6 @@
 <?php
 
+use TEC\Tickets\Legacy_Cart\Ticket_Validator;
 use TEC\Tickets\Legacy_PayPal\Cart_Reconciler;
 
 class Tribe__Tickets__Commerce__PayPal__Gateway {
@@ -492,6 +493,7 @@ class Tribe__Tickets__Commerce__PayPal__Gateway {
 	 *
 	 * @since 4.11.0
 	 * @since 5.30.3 Records what is sent to PayPal, so the payment can be checked against it.
+	 * @since 5.31.3 Leaves out a stored ticket the visitor cannot buy from the post.
 	 *
 	 * @param int $post_id The post ID.
 	 *
@@ -585,6 +587,9 @@ class Tribe__Tickets__Commerce__PayPal__Gateway {
 
 		$optout_key = $paypal->attendee_optout_key;
 
+		/** @var Ticket_Validator $validator */
+		$validator = tribe( Ticket_Validator::class );
+
 		foreach ( $items as $ticket_id => $item ) {
 			$optout = false;
 
@@ -596,6 +601,11 @@ class Tribe__Tickets__Commerce__PayPal__Gateway {
 				}
 			} else {
 				$quantity = $item;
+			}
+
+			// A stored cart is checked again: the visitor may no longer be allowed to buy what it holds.
+			if ( $validator->validate( absint( $ticket_id ), absint( $post_id ), $paypal->orm_provider ) ) {
+				continue;
 			}
 
 			$ticket = $paypal->get_ticket( $post_id, $ticket_id );

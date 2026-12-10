@@ -62,6 +62,35 @@ class Classic_Editor {
 	}
 
 	/**
+	 * Filters the Tickets metabox list panel context to remove the TC-RSVP tickets from it.
+	 *
+	 * The RSVP is managed in its own metabox. Left in the list, it made the Tickets metabox
+	 * show the attendees link, capacity and settings controls of a post that has tickets.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param array<string,mixed> $context The list panel template context.
+	 *
+	 * @return array<string,mixed> The filtered list panel template context.
+	 */
+	public function remove_rsvp_from_tickets_metabox_context( array $context ): array {
+		if ( empty( $context['tickets'] ) || ! is_array( $context['tickets'] ) ) {
+			return $context;
+		}
+
+		$context['tickets'] = array_values(
+			array_filter(
+				$context['tickets'],
+				static function ( $ticket ): bool {
+					return ! ( $ticket instanceof Ticket_Object && Constants::TC_RSVP_TYPE === $ticket->type() );
+				}
+			)
+		);
+
+		return $context;
+	}
+
+	/**
 	 * Saves TC-RSVP ticket data when the parent post is saved in the Classic Editor.
 	 *
 	 * Hooked on the generic `save_post` action and guarded to only run for ticket-able

@@ -10,6 +10,7 @@
 namespace TEC\Tickets\Seating\Orders;
 
 use Generator;
+use TEC\Tickets\Commerce\Ticket;
 use TEC\Tickets\Seating\Frontend\Session;
 use TEC\Tickets\Seating\Meta;
 use TEC\Tickets\Seating\Tables\Sessions;
@@ -77,6 +78,15 @@ class Cart {
 	private bool $left_out_unheld_seats = false;
 
 	/**
+	 * The event of the first seated ticket the cart left out, to send the buyer back to.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @var int
+	 */
+	private int $left_out_event_id = 0;
+
+	/**
 	 * Cart constructor.
 	 *
 	 * @since 5.16.0
@@ -95,6 +105,7 @@ class Cart {
 	 * @since 5.16.0
 	 * @since 5.29.5.1 Cap each seated ticket's quantity, and its seat labels, at the number of seats the session holds.
 	 * @since 5.31.1 Leave out a seated ticket the session holds no seats for, cap a seated ticket posted without seat labels, and read the session of the posted event.
+	 * @since 5.31.3 Read the session of each ticket's own event when no event is posted.
 	 *
 	 * @param array $data The data to prepare for the cart.
 	 *
@@ -102,19 +113,15 @@ class Cart {
 	 */
 	public function handle_seat_selection( array $data ): array {
 		$this->left_out_unheld_seats = false;
+		$this->left_out_event_id     = 0;
 
 		if ( ! array_key_exists( 'tickets', $data ) ) {
 			return $data;
 		}
 
-		/*
-		 * The earliest expiring session can belong to another event, so read the seats held by the
-		 * session of the posted one. A session on another event keeps the checkout cleanup from
-		 * clearing the cart, so the posted event having none means it holds no seats.
-		 */
-		$entries = $this->session->get_entries();
-		$token   = $entries[ $data['post_id'] ?? 0 ] ?? '';
-		$held    = $token ? $this->sessions->get_reservations_for_token( $token ) : ( $entries ? [] : null );
+		$entries        = $this->session->get_entries();
+		$posted_post_id = $data['post_id'] ?? 0;
+		$held_by_event  = [];
 
 		foreach ( $data['tickets'] as $key => $ticket_data ) {
 			$ticket_id  = $ticket_data['ticket_id'] ?? 0;
@@ -124,6 +131,17 @@ class Cart {
 				continue;
 			}
 
+			/*
+			 * The Attendee Registration page posts no event ID, and its cart can hold tickets for
+			 * several events, so fall back to the event each ticket belongs to.
+			 */
+			$event_id = $posted_post_id ?: absint( get_post_meta( $ticket_id, Ticket::$event_relation_meta_key, true ) );
+
+			if ( ! array_key_exists( $event_id, $held_by_event ) ) {
+				$held_by_event[ $event_id ] = $this->get_seats_held_for_event( $entries, $event_id );
+			}
+
+			$held       = $held_by_event[ $event_id ];
 			$seats_held = null === $held ? null : count( $held[ $ticket_id ] ?? [] );
 
 			/*
@@ -133,6 +151,7 @@ class Cart {
 			if ( 0 === $seats_held ) {
 				unset( $data['tickets'][ $key ] );
 				$this->left_out_unheld_seats = true;
+				$this->left_out_event_id     = $this->left_out_event_id ?: $event_id;
 				continue;
 			}
 
@@ -158,18 +177,20 @@ class Cart {
 	 * Sends the buyer back to the event page, instead of checkout, when the cart left out a seated ticket.
 	 *
 	 * @since 5.31.1
+	 * @since 5.31.3 Send the buyer to the left-out ticket's event when no event is posted.
 	 *
 	 * @param string|null $url  The URL the cart redirects to.
-	 * @param array       $data The cart data that was processed.
+	 * @param array       $data The cart data that was processed. Unused, kept for the filter signature.
 	 *
 	 * @return string|null The URL the cart redirects to.
 	 */
-	public function filter_checkout_redirect_url( $url, $data ) {
+	public function filter_checkout_redirect_url( $url, $data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Filter callback signature.
 		if ( ! $this->left_out_unheld_seats || null === $url ) {
 			return $url;
 		}
 
-		$permalink = get_permalink( $data['post_id'] ?? 0 );
+		// `get_permalink( 0 )` returns the current global post, not the event.
+		$permalink = $this->left_out_event_id ? get_permalink( $this->left_out_event_id ) : false;
 
 		return $permalink ? add_query_arg( self::SEATS_NOT_HELD_QUERY_ARG, '1', $permalink ) : $url;
 	}
@@ -355,5 +376,30 @@ class Cart {
 			/** @noinspection UnusedFunctionResultInspection */
 			$this->get_token_reservations( $token );
 		}
+	}
+
+	/**
+	 * Returns the seats held by the session of an event.
+	 *
+	 * The earliest expiring session can belong to another event, so the seats are read from the
+	 * session of this one. A session on another event keeps the checkout cleanup from clearing the
+	 * cart, so this event having none means it holds no seats.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param array<int,string> $entries  The session entries, from event ID to token.
+	 * @param int               $event_id The event ID.
+	 *
+	 * @return array<int,array<int,array{reservation_id: string, seat_type_id: string, seat_label: string}>>|null
+	 *     The reservations by ticket ID, or `null` when there is no session at all.
+	 */
+	private function get_seats_held_for_event( array $entries, int $event_id ): ?array {
+		$token = $entries[ $event_id ] ?? '';
+
+		if ( $token ) {
+			return $this->sessions->get_reservations_for_token( $token );
+		}
+
+		return $entries ? [] : null;
 	}
 }

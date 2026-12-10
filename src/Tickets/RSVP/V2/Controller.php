@@ -36,6 +36,7 @@ class Controller extends Controller_Contract {
 	 * Register the controller.
 	 *
 	 * @since 5.30.0
+	 * @since 5.31.3 Removes the RSVP from the Tickets metabox list panel context.
 	 *
 	 * @return void
 	 */
@@ -92,6 +93,10 @@ class Controller extends Controller_Contract {
 		add_filter(
 			'tec_tickets_editor_list_ticket_types',
 			$this->container->callback( Classic_Editor::class, 'do_not_show_rsvp_in_tickets_metabox' )
+		);
+		add_filter(
+			'tribe_template_context:tickets/admin-views/editor/panel/list',
+			$this->container->callback( Classic_Editor::class, 'remove_rsvp_from_tickets_metabox_context' )
 		);
 
 		add_action(
@@ -309,6 +314,7 @@ class Controller extends Controller_Contract {
 	 * Unregister the controller.
 	 *
 	 * @since 5.30.0
+	 * @since 5.31.3 Removes the Tickets metabox list panel context filter.
 	 *
 	 * @return void
 	 */
@@ -331,6 +337,10 @@ class Controller extends Controller_Contract {
 		remove_filter(
 			'tec_tickets_editor_list_ticket_types',
 			$this->container->callback( Classic_Editor::class, 'do_not_show_rsvp_in_tickets_metabox' )
+		);
+		remove_filter(
+			'tribe_template_context:tickets/admin-views/editor/panel/list',
+			$this->container->callback( Classic_Editor::class, 'remove_rsvp_from_tickets_metabox_context' )
 		);
 		remove_action(
 			'save_post',

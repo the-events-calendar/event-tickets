@@ -19,7 +19,7 @@ import {
 	handleNextTab,
 } from './handlers';
 
-const SettingsContent = ( { moveToNextTab, skipToNextTab, addTab, reorderTabs } ) => {
+const SettingsContent = ( { moveToNextTab, skipToNextTab, addTab, reorderTabs, tabIndex, isLastTab } ) => {
 	const [ connectionStatus, setConnectionStatus ] = useState( 'disconnected' );
 	const getSettings = useSelect( ( select ) => select( SETTINGS_STORE_KEY ).getSettings );
 	const countryCurrency = useSelect( ( select ) => select( SETTINGS_STORE_KEY ).getCountryCurrency() );
@@ -148,6 +148,8 @@ const SettingsContent = ( { moveToNextTab, skipToNextTab, addTab, reorderTabs } 
 			updateSettings,
 			setConnectionStatus,
 			apiEndpoint: API_ENDPOINT,
+			// The gateway's signup redirect returns to Payments, the tab right after this one.
+			resumeTab: tabIndex + 1,
 		} );
 	};
 
@@ -213,7 +215,7 @@ const SettingsContent = ( { moveToNextTab, skipToNextTab, addTab, reorderTabs } 
 	const tabSettings = {
 		currency: currencyCode,
 		paymentOption,
-		currentTab: 1,
+		currentTab: tabIndex,
 		connectionStatus,
 	};
 
@@ -259,6 +261,7 @@ const SettingsContent = ( { moveToNextTab, skipToNextTab, addTab, reorderTabs } 
 						<NextButton
 							moveToNextTab={ onNextTab }
 							tabSettings={ tabSettings }
+							isLastTab={ isLastTab }
 							disabled={ ! paymentOption }
 							onSuccess={ () => {} }
 						/>
@@ -285,7 +288,7 @@ const SettingsContent = ( { moveToNextTab, skipToNextTab, addTab, reorderTabs } 
 						</>
 					) }
 					{ /* Should always show skip button */ }
-					<SkipButton skipToNextTab={ skipToNextTab } currentTab={ 1 } />
+					<SkipButton skipToNextTab={ skipToNextTab } tabIndex={ tabIndex } isLastTab={ isLastTab } />
 				</div>
 			</div>
 		</>

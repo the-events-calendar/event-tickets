@@ -5,8 +5,13 @@ use TEC\Events\Custom_Tables\V1\WP_Query\Custom_Tables_Query;
 use Tribe__Events__Pro__Main as ECP;
 use Tribe__Events__Main as TEC;
 use TEC\Tickets\Admin\Attendees\Page as Attendees_Page;
+use TEC\Tickets\Commerce\Module as Commerce_Module;
 use TEC\Tickets\Commerce\Ticket as Commerce_Ticket;
 use TEC\Tickets\Event;
+use TEC\Events_Pro\Custom_Tables\V1\Series\Post_Type as Series_Post_Type;
+use TEC\Tickets\Flexible_Tickets\Series_Passes\Series_Passes;
+use TEC\Tickets\RSVP\V2\Constants as RSVP_V2_Constants;
+use TEC\Tickets\RSVP\V2\Ticket as RSVP_V2_Ticket;
 
 /**
  * Handles moving attendees from a post to another.
@@ -16,6 +21,15 @@ class Tribe__Tickets__Admin__Move_Tickets {
 	protected $ticket_history;
 	protected $has_multiple_providers = false;
 	protected $ticket_provider = '';
+
+	/**
+	 * Whether the selected attendees mix RSVP v2 guests and ticket holders.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @var bool
+	 */
+	protected $has_rsvp_and_ticket_attendees = false;
 
 	/**
 	 * The attendees currently being operated on.
@@ -108,6 +122,7 @@ class Tribe__Tickets__Admin__Move_Tickets {
 			'event_name'         => get_the_title( $event_id ),
 			'attendees'          => $this->attendees,
 			'multiple_providers' => $this->has_multiple_providers,
+			'rsvp_and_tickets'   => $this->has_rsvp_and_ticket_attendees,
 		) );
 
 		define( 'IFRAME_REQUEST', true );
@@ -184,13 +199,16 @@ class Tribe__Tickets__Admin__Move_Tickets {
 	 * $this->attendees, to determine which ticket provider we're using
 	 * or if the range of tickets includes more than one provider.
 	 *
-	 * @param array $attendee_ids
-	 * @param int   $event_id
+	 * @since 5.31.3 Flags a selection that mixes RSVP v2 guests and ticket holders.
+	 *
+	 * @param array $attendee_ids The selected attendee IDs.
+	 * @param int   $event_id     The post the attendees belong to.
 	 */
 	protected function build_attendee_list( array $attendee_ids, $event_id ) {
-		$this->attendees              = [];
-		$this->ticket_provider        = '';
-		$this->has_multiple_providers = false;
+		$this->attendees                     = [];
+		$this->ticket_provider               = '';
+		$this->has_multiple_providers        = false;
+		$this->has_rsvp_and_ticket_attendees = false;
 
 		$args = [
 			'in' => $attendee_ids,
@@ -220,6 +238,9 @@ class Tribe__Tickets__Admin__Move_Tickets {
 
 			$this->ticket_provider = empty( $provider ) && isset( $attendee['provider'] ) ? $attendee['provider'] : $provider;
 		}
+
+		// RSVP v2 guests and ticket holders share a provider, but cannot be moved together.
+		$this->has_rsvp_and_ticket_attendees = null === $this->attendees_are_tc_rsvp( array_keys( $this->attendees ) );
 	}
 
 	/**
@@ -276,13 +297,51 @@ class Tribe__Tickets__Admin__Move_Tickets {
 
 	/**
 	 * Responds to ajax requests for a list of supported post types.
+	 *
+	 * @since 5.31.3 Lists only the post types the ticket type can be moved to, when a ticket type is given.
 	 */
 	public function get_post_types() {
 		if ( ! wp_verify_nonce( $_POST['check'], 'move_tickets' ) ) {
 			wp_send_json_error();
 		}
 
-		wp_send_json_success( array( 'posts' => $this->get_post_types_list() ) );
+		$post_types     = $this->get_post_types_list();
+		$ticket_type_id = absint( $_POST['ticket_type_id'] ?? 0 );
+
+		if ( $ticket_type_id ) {
+			$allowed    = $this->filter_post_types_for_ticket_type( array_keys( $post_types ), $ticket_type_id );
+			$post_types = array_intersect_key( $post_types, array_flip( $allowed ) );
+		}
+
+		wp_send_json_success( [ 'posts' => $post_types ] );
+	}
+
+	/**
+	 * Returns the post types, out of the given ones, that a ticket type can be moved to.
+	 *
+	 * A Series Pass can only be moved to a Series, and any other ticket type never to a Series.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param string[] $post_types     The post types to filter.
+	 * @param int      $ticket_type_id The ID of the ticket type being moved.
+	 *
+	 * @return string[] The post types the ticket type can be moved to.
+	 */
+	protected function filter_post_types_for_ticket_type( array $post_types, int $ticket_type_id ): array {
+		$ticket_type = Tribe__Tickets__Tickets::load_ticket_object( $ticket_type_id );
+
+		if ( ! $ticket_type instanceof Tribe__Tickets__Ticket_Object || ! class_exists( Series_Post_Type::class ) ) {
+			return $post_types;
+		}
+
+		$series = [ Series_Post_Type::POSTTYPE ];
+
+		if ( Series_Passes::TICKET_TYPE === $ticket_type->type() ) {
+			return array_values( array_intersect( $post_types, $series ) );
+		}
+
+		return array_values( array_diff( $post_types, $series ) );
 	}
 
 	/**
@@ -333,8 +392,12 @@ class Tribe__Tickets__Admin__Move_Tickets {
 	 *
 	 * - 'post_type': string or array of post types
 	 * - 'search_term': string used for searching posts to narrow the field
+	 * - 'ticket_type_id': the ID of the ticket type being moved, if any
+	 * - 'provider' and 'ticket_ids': the provider and IDs of the attendees being moved, if any
 	 *
 	 * @since 5.29.0 Made $request explicitly nullable.
+	 * @since 5.31.3 Lists only the posts the ticket type can be moved to, when a ticket type is given.
+	 * @since 5.31.3 Lists only the posts with a ticket the given attendees can move to, when attendees are given.
 	 *
 	 * @param array|null $request post parameters (or looks at $_POST if not set)
 	 *
@@ -346,6 +409,8 @@ class Tribe__Tickets__Admin__Move_Tickets {
 			'post_type'    => array(),
 			'search_terms' => '',
 			'ignore'       => '',
+			'provider'     => '',
+			'ticket_ids'   => [],
 		) );
 
 		// The post_type argument should be an array (of all possible types, if not specified)
@@ -353,6 +418,17 @@ class Tribe__Tickets__Admin__Move_Tickets {
 
 		if ( empty( $post_types ) || 'all' === $params['post_type'] ) {
 			$post_types = array_keys( $this->get_post_types_list() );
+		}
+
+		$ticket_type_id = absint( $params['ticket_type_id'] ?? 0 );
+
+		if ( $ticket_type_id ) {
+			$post_types = $this->filter_post_types_for_ticket_type( $post_types, $ticket_type_id );
+
+			// An empty post type would make the query fall back to posts.
+			if ( ! $post_types ) {
+				return [];
+			}
 		}
 
 		/**
@@ -390,7 +466,21 @@ class Tribe__Tickets__Admin__Move_Tickets {
 		$query_args = apply_filters( 'tec_tickets_find_ticket_type_host_posts_query_args', $query_args, $request );
 		$query = new \WP_Query( $query_args );
 
-		return $this->format_post_list( $query );
+		$posts = $this->format_post_list( $query );
+
+		$ticket_ids = array_filter( (array) $params['ticket_ids'] );
+
+		if ( ! $ticket_ids ) {
+			return $posts;
+		}
+
+		// Moving attendees: leave out the posts the ticket step would show no tickets for.
+		return array_filter(
+			$posts,
+			function ( $post_id ) use ( $params, $ticket_ids ) {
+				return (bool) $this->get_ticket_type_matches( $post_id, $params['provider'], $ticket_ids );
+			}
+		);
 	}
 
 	/**
@@ -468,6 +558,8 @@ class Tribe__Tickets__Admin__Move_Tickets {
 	 * Builds a list of ticket types in the designated post and belonging to
 	 * the specified provider.
 	 *
+	 * @since 5.31.3 Offers only RSVP v2 tickets when moving RSVP v2 attendees, only non-RSVP v2 tickets otherwise, and none when the selection mixes both.
+	 *
 	 * @param int    $target_post_id
 	 * @param string $provider
 	 * @param array  $ticket_ids
@@ -477,9 +569,19 @@ class Tribe__Tickets__Admin__Move_Tickets {
 	protected function get_ticket_type_matches( $target_post_id, $provider, $ticket_ids = array() ) {
 		$ticket_types = array();
 		$ticket_ids   = array_map( 'absint', array_filter( $ticket_ids, 'is_numeric' ) );
+		$moving_rsvps = $this->attendees_are_tc_rsvp( $ticket_ids );
+
+		if ( null === $moving_rsvps ) {
+			return $ticket_types;
+		}
 
 		foreach ( Tribe__Tickets__Tickets::get_event_tickets( $target_post_id ) as $ticket ) {
-			if ( stripslashes( $provider ) !== $ticket->provider_class ) {
+			$is_tc_rsvp = $this->is_tc_rsvp_ticket( $ticket->ID );
+
+			// The RSVP provider lists an RSVP v2 ticket, but Tickets Commerce owns it and its attendees.
+			$ticket_provider = $is_tc_rsvp ? Commerce_Module::class : $ticket->provider_class;
+
+			if ( stripslashes( $provider ) !== $ticket_provider || $moving_rsvps !== $is_tc_rsvp ) {
 				continue;
 			}
 
@@ -590,6 +692,7 @@ class Tribe__Tickets__Admin__Move_Tickets {
 	 *
 	 * @since 5.30.3 Moves nothing, and filters no Attendees, when the target ticket type is not attached to the target post.
 	 * @since 5.31.2 Moves nothing when the target ticket type's provider is not the Attendees' provider.
+	 * @since 5.31.3 Moves nothing between an RSVP v2 ticket and a non-RSVP v2 ticket; does not adjust stock for Not Going RSVP v2 attendees.
 	 *
 	 * @param array $ticket_ids
 	 * @param int   $tgt_ticket_type_id
@@ -661,10 +764,17 @@ class Tribe__Tickets__Admin__Move_Tickets {
 			return 0;
 		}
 
-		$provider_class = key( $providers );
+		$provider_class     = key( $providers );
+		$tgt_is_tc_rsvp     = $this->is_tc_rsvp_ticket( $tgt_ticket_type_id );
+		$tgt_provider_class = $tgt_is_tc_rsvp ? Commerce_Module::class : $ticket_type->provider_class;
 
 		// The meta keys and stock routines below are the attendees' provider's, so another provider's ticket type would be corrupted.
-		if ( $provider_class !== $ticket_type->provider_class ) {
+		if ( $provider_class !== $tgt_provider_class ) {
+			return 0;
+		}
+
+		// RSVP v2 and other Tickets Commerce tickets share a provider, but attendees only move between tickets of the same kind.
+		if ( $this->attendees_are_tc_rsvp( $ticket_ids ) !== $tgt_is_tc_rsvp ) {
 			return 0;
 		}
 
@@ -702,7 +812,8 @@ class Tribe__Tickets__Admin__Move_Tickets {
 				$rsvp = new Tribe__Tickets__RSVP();
 				$rsvp->decrease_ticket_sales_by( $src_ticket_type_id );
 				$rsvp->increase_ticket_sales_by( $tgt_ticket_type_id );
-			} else {
+			} elseif ( 'no' !== get_post_meta( $ticket_id, RSVP_V2_Constants::RSVP_STATUS_META_KEY, true ) ) {
+				// A Not Going RSVP v2 attendee holds no stock, so there is nothing to restore or deduct.
 				$c_ticket = new Commerce_Ticket();
 
 				// Check if the ticket type uses shared capacity.
@@ -954,5 +1065,43 @@ class Tribe__Tickets__Admin__Move_Tickets {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Returns whether a ticket is an RSVP v2 ticket.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param int|string $ticket_id The ticket ID.
+	 *
+	 * @return bool Whether the ticket is an RSVP v2 ticket.
+	 */
+	private function is_tc_rsvp_ticket( $ticket_id ): bool {
+		return tribe( RSVP_V2_Ticket::class )->is_rsvp( absint( $ticket_id ) );
+	}
+
+	/**
+	 * Returns whether the attendees all hold RSVP v2 tickets.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param int[] $attendee_ids The attendee IDs.
+	 *
+	 * @return bool|null Whether every attendee holds an RSVP v2 ticket, or `null` when only some do.
+	 */
+	private function attendees_are_tc_rsvp( array $attendee_ids ): ?bool {
+		$rsvp_count = 0;
+
+		foreach ( $attendee_ids as $attendee_id ) {
+			if ( $this->is_tc_rsvp_ticket( get_post_meta( $attendee_id, Commerce_Module::ATTENDEE_PRODUCT_KEY, true ) ) ) {
+				++$rsvp_count;
+			}
+		}
+
+		if ( 0 === $rsvp_count ) {
+			return false;
+		}
+
+		return count( $attendee_ids ) === $rsvp_count ? true : null;
 	}
 }

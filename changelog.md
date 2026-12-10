@@ -1,5 +1,44 @@
 # Changelog
 
+### [5.31.3] 2026-12-10
+
+* Fix - Allowed the Move Attendees dialog to move RSVP attendees to another event's RSVP when the new RSVP system is active, listed only the events with a ticket or RSVP the selected attendees can move to, stopped RSVP attendees from being moved onto paid tickets or ticket attendees onto RSVPs, explained that RSVP guests and ticket holders selected together must be moved separately, and left spot counts unchanged when a Not Going RSVP attendee was moved.
+* Fix - Applied the TEC REST API date filters to each recurring event occurrence instead of the first date of its series.
+* Fix - Fixed block editor checkboxes, such as "Enable 'Not Going' responses", "Add sale price", ticket fees and "Multi-day", looking empty when checked on WordPress 7.0 and later; they now use WordPress's own colors and focus ring.
+* Fix - Fixed the bulk Check in and Undo Check in actions running twice for each attendee when the Attendees page shows tabs, as it does with Event Tickets Plus. [SMTNC-3731]
+* Fix - Fixed the Stripe connection error notices never showing on the Stripe settings tab after a failed connection.
+* Fix - Hid the Move bulk action on an event's attendee list when the event has seated attendees, matching the Move link already hidden on their rows.
+* Fix - Kept the checkmark inside the RSVP block's "Enable 'Not Going' responses" checkbox on small screens.
+* Fix - Limited Move Ticket to sending a Series Pass only to another Series and kept other tickets off Series, since those moves left tickets on the wrong post or sold under the wrong label.
+* Fix - Made "Skip and finish setup" in the onboarding wizard finish the wizard, which kept opening again on every visit to the Setup Guide, and made the Communication step's "Skip step" mark that step as skipped. Finishing from The Events Calendar success screen no longer marks a skipped Communication step as completed.
+* Fix - Offered the Assigned Seating choice in the block editor ticket form on saved posts and events that have no tickets yet, so seating can be set up on existing, duplicated and classic-created events and on reopened drafts.
+* Fix - Prevented scanning a ticket QR code from opening a blank page, so the scan leads to the event page, or to the Attendees screen with the check-in notice for users who can check attendees in.
+* Fix - Prevented the Event Date Time block's date and time panel from closing as soon as it opened when the Gutenberg plugin 24.5.0 is active, so event dates and times can be changed in the block editor again, and kept the Event Date Time and Event Price panels open when a setting in the block sidebar is clicked.
+* Fix - Prevented Tickets Commerce Stripe purchases from failing with "The payment could not be verified" when the browser or host did not send the payment cookie back, by keeping the payment issued to the cart on the server.
+* Fix - Removed the password hashing from the check of each Square webhook delivery to avoid timing out and payment update rejections.
+* Fix - Resolved an issue where users without access to the Event Tickets Guided Setup could be redirected to it right after activation and shown a "Sorry, you are not allowed to access this page" error.
+* Fix - Restored checkout for seated Tickets Commerce tickets submitted from the Attendee Registration page with the attendee information modal turned off, which dropped the ticket and sent the buyer to an unrelated page.
+* Fix - Restored Stripe payments from a checkout page opened in a second tab or loaded before a reload, which failed with "The payment could not be verified", and stopped each checkout load from creating another unused PaymentIntent in Stripe.
+* Fix - Restored the arrow on the start and end time pickers of the Event Date Time block, which showed as an empty box in the block editor.
+* Fix - Sites licensed through the Nexcess Plugin Stack now count as having an active plan, so the Nexcess banner shows for them.
+* Fix - Sorted the REST API attendee list by attendee ID when it is asked to order by ID, instead of by date.
+* Fix - Stop logging an "Undefined array key link" warning when the block editor opens an event with an RSVP.
+* Fix - Stopped a change to one event's start date from moving the sale end dates of RSVPs on other events.
+* Fix - Stopped an event's available ticket count from including its shared capacity after none of its tickets used it, as after switching a ticket to its own capacity or moving an attendee off a shared-capacity ticket.
+* Fix - Stopped moving a Series Pass attendee who had been checked in to an event of the Series from erasing the attendee's name, email, security code, price paid and attendee information, and from leaving the sale counted on the original Series Pass.
+* Fix - Stopped the classic editor's Tickets box from showing View Attendees, View Orders and capacity for an event that only has an RSVP.
+* Fix - Stopped treating a database lock as acquired when the wait for it timed out or failed, which had let two requests run work that must run one at a time.
+* Security - Hardened how the seat selection modal of the Seating tickets block displays seat and ticket details.
+* Security - Hardened saving a ticket's seating and fee settings from the Tickets section of the event editor.
+* Security - Hardened the block editor's requests for event details such as organizers and venues.
+* Security - Hardened the checkout grace period of the seat selection timer.
+* Security - Hardened the rendering of the seat selection timer dialog, and kept the dialog's return button on the same site.
+* Security - Hardened the validation of tickets added through the cart REST API and the Tribe Commerce PayPal checkout.
+* Security - Improved the security of searches in the shared REST API archives.
+* Security - Restricted the Seats report to users who can edit the event.
+* Tweak - Added a shared lookup of a post by its exact title, so Event Tickets Plus and Events Calendar Pro match posts by name the same way and prefer a live post over one in the trash.
+* Language - 5 new strings added, 156 updated, 1 fuzzied, and 0 obsoleted.
+
 ### [5.31.2.1] 2026-12-03
 
 * Security - Improved how Assigned Seating manages seat selection sessions.

@@ -148,13 +148,13 @@ function shouldRenderAssignedSeatingForm( props ) {
 	const { clientId } = props;
 
 	const hasSeats = select( storeName ).isUsingAssignedSeating( clientId );
+	const isLayoutLocked = select( storeName ).isLayoutLocked( clientId );
 
-	// If not using assigned seating, don't show seating form
-	if ( ! hasSeats ) {
+	// Until a ticket locks the layout, General Admission is a choice the form still offers.
+	if ( ! hasSeats && isLayoutLocked ) {
 		return false;
 	}
 
-	const isLayoutLocked = select( storeName ).isLayoutLocked( clientId );
 	const currentLayoutId = select( storeName ).getCurrentLayoutId();
 
 	// If we have tickets but no seating layout, don't show seating form

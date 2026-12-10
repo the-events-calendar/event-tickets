@@ -8,7 +8,7 @@ import SkipButton from '../../buttons/skip';
 import TECInstallIcon from './img/tec';
 import SuccessContent from './success';
 
-const EventsContent = ( { moveToNextTab, skipToNextTab } ) => {
+const EventsContent = ( { moveToNextTab, skipToNextTab, tabIndex, isLastTab } ) => {
 	const eventsCalendarInstalled = useSelect(
 		( select ) => select( SETTINGS_STORE_KEY ).getSetting( 'tecInstalled' ) || false,
 		[]
@@ -33,7 +33,7 @@ const EventsContent = ( { moveToNextTab, skipToNextTab } ) => {
 
 	const tabSettings = {
 		eventsCalendar: eventsValue,
-		currentTab: 4,
+		currentTab: tabIndex,
 	};
 
 	const message = ! eventsCalendarInstalled
@@ -45,6 +45,7 @@ const EventsContent = ( { moveToNextTab, skipToNextTab } ) => {
 			<SuccessContent
 				onlyActivated={ eventsCalendarInstalled && ! eventsCalendarActive }
 				alreadyActivated={ eventsCalendarActive }
+				tabIndex={ tabIndex }
 			/>
 		);
 	}
@@ -82,13 +83,15 @@ const EventsContent = ( { moveToNextTab, skipToNextTab } ) => {
 					) }
 					<NextButton
 						tabSettings={ tabSettings }
+						isLastTab={ isLastTab }
 						moveToNextTab={ moveToNextTab }
 						disabled={ ! eventsValue }
 						onSuccess={ handleSuccess }
 					/>
 					<SkipButton
 						skipToNextTab={ skipToNextTab }
-						currentTab={ 3 }
+						tabIndex={ tabIndex }
+						isLastTab={ isLastTab }
 						buttonText={ __( 'Skip and finish setup', 'event-tickets' ) }
 					/>
 				</div>

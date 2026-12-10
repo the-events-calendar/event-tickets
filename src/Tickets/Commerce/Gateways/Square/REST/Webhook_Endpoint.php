@@ -129,6 +129,7 @@ class Webhook_Endpoint extends Abstract_REST_Endpoint {
 	 * @since 5.24.0
 	 * @since 5.31.2 Refused a missing or non-string key or hash instead of passing it to the verifiers.
 	 * @since 5.31.2 Logged a refusal without the supplied key, hash or body.
+	 * @since 5.31.3 Checked the WhoDat hash before the webhook key, so a request with a wrong hash is refused without a password check.
 	 *
 	 * @param WP_REST_Request $request The request object.
 	 *
@@ -146,7 +147,8 @@ class Webhook_Endpoint extends Abstract_REST_Endpoint {
 		$has_key  = is_string( $secret_key ) && '' !== $secret_key;
 		$has_hash = is_string( $whodat_hash ) && '' !== $whodat_hash;
 
-		if ( ! ( $has_key && $has_hash && $this->webhooks->verify_signature( $secret_key ) && $this->webhooks->verify_whodat_signature( $payload, $whodat_hash, $secret_key ) ) ) {
+		// The WhoDat hash is cheap to check, while a key in the earlier password-hash format costs a bcrypt check.
+		if ( ! ( $has_key && $has_hash && $this->webhooks->verify_whodat_signature( $payload, $whodat_hash, $secret_key ) && $this->webhooks->verify_signature( $secret_key ) ) ) {
 			do_action(
 				'tribe_log',
 				'error',

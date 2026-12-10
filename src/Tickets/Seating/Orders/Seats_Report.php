@@ -73,10 +73,19 @@ class Seats_Report extends Report_Abstract {
 	 * Registers the Seats page among those the tabbed view should render.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.3 Registers the page only for a valid post ID the current user can access.
 	 *
 	 * @return void
 	 */
 	public function register_seats_page() {
+		$candidate_post_id = tec_get_request_var( 'post_id', 0 );
+		$candidate_post_id = tec_get_request_var( 'event_id', $candidate_post_id );
+		$post_id           = filter_var( $candidate_post_id, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1 ] ] );
+
+		if ( false === $post_id || ! $this->can_access_page( $post_id ) ) {
+			return;
+		}
+
 		$page_title       = __( 'Seats', 'event-tickets' );
 		$this->seats_page = add_submenu_page(
 			'',
@@ -133,6 +142,7 @@ class Seats_Report extends Report_Abstract {
 	 * Sets up the template variables used to render the Seats Report Page.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.3 Requests the service token only when the current user can edit the post.
 	 *
 	 * @return array<string, mixed> The template variables.
 	 */
@@ -141,12 +151,16 @@ class Seats_Report extends Report_Abstract {
 		$post_id = tribe_get_request_var( 'event_id', $post_id );
 		$post    = get_post( $post_id );
 
-		$ephemeral_token     = tribe( Service::class )->get_ephemeral_token( 6 * HOUR_IN_SECONDS, 'admin' );
+		$can_edit = $post instanceof WP_Post && current_user_can( 'edit_post', $post->ID );
+
+		$ephemeral_token     = $can_edit
+			? tribe( Service::class )->get_ephemeral_token( 6 * HOUR_IN_SECONDS, 'admin' )
+			: new WP_Error( 'tec_tickets_seating_report_forbidden', __( 'Sorry, you are not allowed to view the seats of this post.', 'event-tickets' ) );
 		$token               = is_string( $ephemeral_token ) ? $ephemeral_token : '';
 		$this->template_vars = [
-			'post'       => $post,
+			'post'       => $can_edit ? $post : null,
 			'post_id'    => $post_id,
-			'iframe_url' => tribe( Service::class )->get_seat_report_url( $token, $post_id ),
+			'iframe_url' => $can_edit ? tribe( Service::class )->get_seat_report_url( $token, $post_id ) : '',
 			'token'      => $token,
 			'error'      => $ephemeral_token instanceof WP_Error ? $ephemeral_token->get_error_message() : '',
 		];

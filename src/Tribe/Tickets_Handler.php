@@ -606,41 +606,41 @@ class Tribe__Tickets__Tickets_Handler {
 	 * @since 4.6
 	 * @since 5.24.1 Ensure that if we are querying for more than one ticket provider, the meta query relation is set to OR.
 	 * @since 5.24.1 Correct the docblock to reflect the method's behavior.
+	 * @since 5.31.3 Query each provider on its own, so one provider's clauses cannot match another post's tickets.
 	 *
 	 * @param int $post Which post we are getting the tickets from.
 	 * @return array
 	 */
 	public function get_tickets_ids( $post = null ) {
-		$modules = Tribe__Tickets__Tickets::modules();
-		$args    = [
-			'post_type'      => [],
-			'posts_per_page' => -1,
-			'fields'         => 'ids',
-			'post_status'    => 'publish',
-			'order_by'       => 'menu_order',
-			'order'          => 'ASC',
-			'meta_query'     => [
-				'relation' => 'OR',
-			],
-		];
+		$ticket_ids = [];
 
-		foreach ( $modules as $provider_class => $name ) {
+		foreach ( Tribe__Tickets__Tickets::modules() as $provider_class => $name ) {
 			$provider    = call_user_func( [ $provider_class, 'get_instance' ] );
-			$module_args = $provider->set_tickets_query_args( $post )->get_query();
-			$module_args = $module_args->query_vars;
+			$module_args = $provider->set_tickets_query_args( $post )->get_query()->query_vars;
 
-			$args['post_type']  = array_merge( (array) $args['post_type'], (array) $module_args['post_type'] );
-			$args['meta_query'] = array_merge( (array) $args['meta_query'], (array) $module_args['meta_query'] );
+			// Without its meta query a provider's query would match every ticket of its post type.
+			if ( empty( $module_args['meta_query'] ) ) {
+				continue;
+			}
+
+			/*
+			 * One query per provider: combining the providers' grouped meta queries in one query
+			 * gives every clause its own postmeta join, which makes the query very slow.
+			 */
+			$query = new WP_Query(
+				[
+					'post_type'      => $module_args['post_type'],
+					'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- Every ticket of the post is needed.
+					'fields'         => 'ids',
+					'post_status'    => 'publish',
+					'meta_query'     => $module_args['meta_query'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				]
+			);
+
+			$ticket_ids = array_merge( $ticket_ids, $query->posts );
 		}
 
-		// If we have more than one module (i.e. TC and RSVP), we need to set the relation to "OR" so we get tickets from all of them.
-		if ( count( $modules ) > 1 ) {
-			$args['meta_query']['relation'] = 'OR';
-		}
-
-		$query = new WP_Query( $args );
-
-		return $query->posts;
+		return array_values( array_unique( $ticket_ids ) );
 	}
 
 	/**

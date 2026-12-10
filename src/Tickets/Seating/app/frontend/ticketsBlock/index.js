@@ -324,23 +324,49 @@ function updateEmptyTicketsMessage( ticketCount ) {
 }
 
 /**
+ * Rejects the non-string and empty values a malformed service message could carry.
+ *
+ * @since 5.31.3
+ *
+ * @param {*} value The value to check.
+ *
+ * @return {boolean} True if the value is a non-empty string.
+ */
+function isNonEmptyString( value ) {
+	return typeof value === 'string' && value !== '';
+}
+
+/**
  * Validates a selection item received from the service is valid.
  *
  * @since 5.16.0
+ * @since 5.31.3 Checks the type of each field.
  *
  * @param {Object} item The item to validate.
  *
  * @return {boolean} True if the item is valid, false otherwise.
  */
 function validateSelectionItemFromService( item ) {
-	return item.seatTypeId && item.ticketId && item.seatColor && item.seatLabel && item.reservationId;
+	if ( ! item || typeof item !== 'object' ) {
+		return false;
+	}
+
+	const hasTicketId = isNonEmptyString( item.ticketId ) || Number.isInteger( item.ticketId );
+
+	return (
+		hasTicketId &&
+		isNonEmptyString( item.seatTypeId ) &&
+		isNonEmptyString( item.seatLabel ) &&
+		isNonEmptyString( item.reservationId ) &&
+		isNonEmptyString( item.seatColor )
+	);
 }
 
 /**
  * Registers the handlers for the msssages received from the service.
  *
  * @since 5.16.0
- *
+ * @since 5.31.3 Ignores a seat selection message that is not a list.
  *
  * @param {HTMLElement} iframe The service iframe element to listen to.
  */
@@ -353,12 +379,15 @@ function registerActions( iframe ) {
 
 	// When a seat is selected, add it to the selection.
 	registerAction( INBOUND_SEATS_SELECTED, ( items ) => {
-		updateTicketsSelection(
-			iframe.closest( '.event-tickets' ),
-			items.filter( ( item ) => validateSelectionItemFromService( item ) )
-		);
+		if ( ! Array.isArray( items ) ) {
+			return;
+		}
 
-		updateEmptyTicketsMessage( items.length );
+		const validItems = items.filter( ( item ) => validateSelectionItemFromService( item ) );
+
+		updateTicketsSelection( iframe.closest( '.event-tickets' ), validItems );
+
+		updateEmptyTicketsMessage( validItems.length );
 	} );
 }
 

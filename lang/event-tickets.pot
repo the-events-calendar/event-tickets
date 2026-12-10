@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Event Tickets 5.31.1.1\n"
+"Project-Id-Version: Event Tickets 5.31.2.1\n"
 "Report-Msgid-Bugs-To: https://evnt.is/191x\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-24T20:27:55+00:00\n"
+"POT-Creation-Date: 2026-12-08T21:09:42+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: event-tickets\n"
@@ -202,7 +202,7 @@ msgstr ""
 #: src/admin-views/admin-welcome-message.php:164
 #: src/Tickets/Commerce/Module.php:256
 #: src/Tickets/Commerce/Payments_Tab.php:163
-#: src/Tickets/RSVP/V2/Controller.php:510
+#: src/Tickets/RSVP/V2/Controller.php:520
 msgid "Tickets Commerce"
 msgstr ""
 
@@ -223,7 +223,7 @@ msgstr ""
 #: src/admin-views/admin-welcome-message.php:197
 #: src/admin-views/seating/tabs/maps.php:41
 #: src/Tickets/Commerce/Gateways/Square/Settings.php:83
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:200
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:201
 #: src/Tickets/Emails/Email/Completed_Order.php:117
 #: src/Tickets/Emails/Email/Purchase_Receipt.php:106
 #: src/Tickets/Emails/Email/RSVP.php:131
@@ -331,7 +331,7 @@ msgid "Ticket Overview"
 msgstr ""
 
 #: src/admin-views/attendees/attendees-event/overview.php:64
-#: src/template-tags/tickets.php:531
+#: src/template-tags/tickets.php:538
 msgid "issued"
 msgstr ""
 
@@ -408,7 +408,7 @@ msgstr ""
 
 #: src/admin-views/attendees/modal/attendee/attendee-info/email.php:19
 #: src/Tickets/Commerce/Admin_Tables/Orders.php:117
-#: src/Tribe/Attendees_Table.php:737
+#: src/Tribe/Attendees_Table.php:746
 #: src/Tribe/Commerce/PayPal/Orders/Table.php:100
 #: src/Tribe/Privacy.php:184
 #: src/Tribe/Privacy.php:464
@@ -664,7 +664,7 @@ msgstr ""
 #: src/admin-views/seating/components/layouts/card.php:73
 #: src/admin-views/seating/components/maps/card.php:46
 #: src/Tickets/Commerce/Order_Modifiers/Table_Views/Order_Modifier_Table.php:265
-#: src/Tribe/Attendees_Table.php:765
+#: src/Tribe/Attendees_Table.php:774
 msgid "Delete"
 msgstr ""
 
@@ -719,7 +719,7 @@ msgstr ""
 #: src/admin-views/commerce/reports/attendees.php:27
 #: src/Tickets/Commerce/Admin_Tables/Orders.php:567
 #: src/Tribe/Attendees.php:1246
-#: src/Tribe/Attendees_Table.php:728
+#: src/Tribe/Attendees_Table.php:737
 msgid "Export"
 msgstr ""
 
@@ -1336,63 +1336,67 @@ msgctxt "meta box form save button"
 msgid "Save this %s"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:19
+#: src/admin-views/move-tickets.php:20
 msgid "No attendees specified! Please try again."
 msgstr ""
 
-#: src/admin-views/move-tickets.php:25
+#: src/admin-views/move-tickets.php:26
+msgid "RSVP guests and ticket holders can't be moved together. Move them separately."
+msgstr ""
+
+#: src/admin-views/move-tickets.php:32
 msgid "You have specified a range of attendees that are managed by different providers. It is not currently possible to move these together."
 msgstr ""
 
 #. Translators: %1$s is the number of attendees, %2$s is the event name.
-#: src/admin-views/move-tickets.php:35
+#: src/admin-views/move-tickets.php:42
 #, php-format
 msgid "You have selected %1$s attendee for %2$s. You can move it to a different ticket within the same event, or to a different event."
 msgid_plural "You have selected %1$s attendees for %2$s. You can move them to a different ticket within the same event, or to a different event."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin-views/move-tickets.php:51
+#: src/admin-views/move-tickets.php:58
 msgid "Move attendee to a different ticket within the same event"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:55
+#: src/admin-views/move-tickets.php:62
 msgid "Move attendee to a different event"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:62
+#: src/admin-views/move-tickets.php:69
 #: src/modules/elements/move-modal/template.js:68
 msgid "You can optionally focus on a specific post type:"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:67
+#: src/admin-views/move-tickets.php:74
 msgid "You can also enter keywords to help find the target event by title or description:"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:72
+#: src/admin-views/move-tickets.php:79
 msgid "Select the post you wish to move the attendee to:"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:80
+#: src/admin-views/move-tickets.php:87
 msgid "Select the ticket that the attendees should be transferred to:"
-msgstr ""
-
-#: src/admin-views/move-tickets.php:88
-msgctxt "move tickets dialog"
-msgid "Please be patient while your request is processed&hellip;"
 msgstr ""
 
 #: src/admin-views/move-tickets.php:95
 msgctxt "move tickets dialog"
+msgid "Please be patient while your request is processed&hellip;"
+msgstr ""
+
+#: src/admin-views/move-tickets.php:102
+msgctxt "move tickets dialog"
 msgid "&laquo; Back"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:96
+#: src/admin-views/move-tickets.php:103
 #: src/modules/elements/move-modal/template.js:103
 msgid "Finish!"
 msgstr ""
 
-#: src/admin-views/move-tickets.php:97
+#: src/admin-views/move-tickets.php:104
 msgctxt "move tickets dialog"
 msgid "Next &raquo;"
 msgstr ""
@@ -2969,24 +2973,24 @@ msgid "Contact your Host or your system administrator and ask to upgrade to the 
 msgstr ""
 
 #: src/functions/soft-disable.php:65
-#: src/template-tags/tickets.php:1578
+#: src/template-tags/tickets.php:1585
 msgctxt "lowercase plural label for Tickets"
 msgid "tickets"
 msgstr ""
 
 #: src/functions/soft-disable.php:94
-#: src/template-tags/tickets.php:1458
+#: src/template-tags/tickets.php:1465
 msgctxt "plural label for RSVPs"
 msgid "RSVPs"
 msgstr ""
 
-#: src/template-tags/tickets.php:232
+#: src/template-tags/tickets.php:239
 msgctxt "list view stock sold out"
 msgid "Sold out"
 msgstr ""
 
 #. Translators: %s number of RSVP spots left.
-#: src/template-tags/tickets.php:275
+#: src/template-tags/tickets.php:282
 #, php-format
 msgid "%s spot left"
 msgid_plural "%s spots left"
@@ -2994,7 +2998,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: %s number of tickets left.
-#: src/template-tags/tickets.php:278
+#: src/template-tags/tickets.php:285
 #, php-format
 msgid "%s ticket left"
 msgid_plural "%s tickets left"
@@ -3002,111 +3006,111 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: %s RSVP singular or plural.
-#: src/template-tags/tickets.php:292
+#: src/template-tags/tickets.php:299
 #, php-format
 msgctxt "list view rsvp now ticket button"
 msgid "%s Now!"
 msgstr ""
 
-#: src/template-tags/tickets.php:295
+#: src/template-tags/tickets.php:302
 msgctxt "list view buy now ticket button"
 msgid "Buy Now!"
 msgstr ""
 
 #. translators: %s is the RSVP label (singular).
-#: src/template-tags/tickets.php:535
+#: src/template-tags/tickets.php:542
 #, php-format
 msgctxt "RSVPs going"
 msgid "%s'd going"
 msgstr ""
 
 #. translators: %1$s: formatted quantity remaining
-#: src/template-tags/tickets.php:545
+#: src/template-tags/tickets.php:552
 #, php-format
 msgctxt "unlimited remaining stock message"
 msgid "%1$s available"
 msgstr ""
 
 #. translators: %1$s: formatted quantity remaining
-#: src/template-tags/tickets.php:555
+#: src/template-tags/tickets.php:562
 #, php-format
 msgctxt "ticket shared capacity message (remaining stock)"
 msgid "%1$s available of shared capacity"
 msgstr ""
 
 #. translators: %1$s: formatted quantity remaining
-#: src/template-tags/tickets.php:566
+#: src/template-tags/tickets.php:573
 #, php-format
 msgctxt "ticket stock message (remaining stock)"
 msgid "%1$s available"
 msgstr ""
 
-#: src/template-tags/tickets.php:1410
+#: src/template-tags/tickets.php:1417
 msgctxt "singular label for RSVP"
 msgid "RSVP"
 msgstr ""
 
-#: src/template-tags/tickets.php:1434
+#: src/template-tags/tickets.php:1441
 msgctxt "lowercase singular label for RSVP"
 msgid "rsvp"
 msgstr ""
 
-#: src/template-tags/tickets.php:1482
+#: src/template-tags/tickets.php:1489
 msgctxt "lowercase plural label for RSVPs"
 msgid "rsvps"
 msgstr ""
 
-#: src/template-tags/tickets.php:1506
+#: src/template-tags/tickets.php:1513
 msgctxt "singular label for Ticket"
 msgid "Ticket"
 msgstr ""
 
-#: src/template-tags/tickets.php:1530
+#: src/template-tags/tickets.php:1537
 msgctxt "lowercase singular label for Ticket"
 msgid "ticket"
 msgstr ""
 
-#: src/template-tags/tickets.php:1554
+#: src/template-tags/tickets.php:1561
 msgctxt "plural label for Tickets"
 msgid "Tickets"
 msgstr ""
 
-#: src/template-tags/tickets.php:1719
+#: src/template-tags/tickets.php:1726
 msgctxt "singular label for Guest"
 msgid "Guest"
 msgstr ""
 
-#: src/template-tags/tickets.php:1743
+#: src/template-tags/tickets.php:1750
 msgctxt "lowercase singular label for Guest"
 msgid "guest"
 msgstr ""
 
-#: src/template-tags/tickets.php:1767
+#: src/template-tags/tickets.php:1774
 msgctxt "plural label for Guest"
 msgid "Guests"
 msgstr ""
 
-#: src/template-tags/tickets.php:1791
+#: src/template-tags/tickets.php:1798
 msgctxt "lowercase plural label for Guest"
 msgid "guests"
 msgstr ""
 
-#: src/template-tags/tickets.php:1920
+#: src/template-tags/tickets.php:1927
 msgctxt "default ticket type label"
 msgid "Standard Ticket"
 msgstr ""
 
-#: src/template-tags/tickets.php:1947
+#: src/template-tags/tickets.php:1954
 msgctxt "default ticket type label in lowercase"
 msgid "standard ticket"
 msgstr ""
 
-#: src/template-tags/tickets.php:1974
+#: src/template-tags/tickets.php:1981
 msgctxt "default ticket type label in plural"
 msgid "Standard Tickets"
 msgstr ""
 
-#: src/template-tags/tickets.php:2001
+#: src/template-tags/tickets.php:2008
 msgctxt "default ticket type label in plural and lowercase"
 msgid "standard tickets"
 msgstr ""
@@ -3806,7 +3810,7 @@ msgid "Order status could not be updated."
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:98
-#: src/Tribe/Attendees_Table.php:68
+#: src/Tribe/Attendees_Table.php:77
 msgid "Number of attendees per page:"
 msgstr ""
 
@@ -3848,98 +3852,98 @@ msgid "Security Code"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:308
-#: src/Tribe/Attendees_Table.php:1246
+#: src/Tribe/Attendees_Table.php:1263
 msgctxt "Attendees Table search options"
 msgid "Search by Purchaser Name"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:309
-#: src/Tribe/Attendees_Table.php:1247
+#: src/Tribe/Attendees_Table.php:1264
 msgctxt "Attendees Table search options"
 msgid "Search by Purchaser Email"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:310
-#: src/Tribe/Attendees_Table.php:1248
+#: src/Tribe/Attendees_Table.php:1265
 msgctxt "Attendees Table search options"
 msgid "Search by Ticket Holder Name"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:311
-#: src/Tribe/Attendees_Table.php:1249
+#: src/Tribe/Attendees_Table.php:1266
 msgctxt "Attendees Table search options"
 msgid "Search by Ticket Holder Email"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:312
-#: src/Tribe/Attendees_Table.php:1250
+#: src/Tribe/Attendees_Table.php:1267
 msgctxt "Attendees Table search options"
 msgid "Search by User ID"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:313
-#: src/Tribe/Attendees_Table.php:1251
+#: src/Tribe/Attendees_Table.php:1268
 msgctxt "Attendees Table search options"
 msgid "Search by Order Status"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:314
-#: src/Tribe/Attendees_Table.php:1252
+#: src/Tribe/Attendees_Table.php:1269
 msgctxt "Attendees Table search options"
 msgid "Search by Order ID"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:315
-#: src/Tribe/Attendees_Table.php:1253
+#: src/Tribe/Attendees_Table.php:1270
 msgctxt "Attendees Table search options"
 msgid "Search by Security Code"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:316
-#: src/Tribe/Attendees_Table.php:1254
+#: src/Tribe/Attendees_Table.php:1271
 #, php-format
 msgctxt "Attendees Table search options"
 msgid "Search by %s ID"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:317
-#: src/Tribe/Attendees_Table.php:1255
+#: src/Tribe/Attendees_Table.php:1272
 msgctxt "Attendees Table search options"
 msgid "Search by Product ID"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:513
-#: src/Tribe/Attendees_Table.php:502
+#: src/Tribe/Attendees_Table.php:511
 msgctxt "row action"
 msgid "Check In"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:514
-#: src/Tribe/Attendees_Table.php:503
+#: src/Tribe/Attendees_Table.php:512
 msgctxt "row action"
 msgid "Undo Check In"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:523
-#: src/Tribe/Attendees_Table.php:516
+#: src/Tribe/Attendees_Table.php:525
 msgctxt "row action"
 msgid "Move"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:539
-#: src/Tribe/Attendees_Table.php:532
+#: src/Tribe/Attendees_Table.php:541
 msgctxt "row action"
 msgid "Delete"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Attendees.php:588
-#: src/Tribe/Attendees_Table.php:1232
+#: src/Tribe/Attendees_Table.php:1249
 msgid "No matching attendees found."
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Orders.php:115
 #: src/Tickets/Commerce/Admin_Tables/Orders_Table.php:162
-#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:392
+#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:406
 #: src/Tickets/Commerce/Order.php:365
 #: src/Tribe/Commerce/PayPal/Orders/Table.php:98
 msgid "Order"
@@ -3994,7 +3998,7 @@ msgid "Search by Order ID"
 msgstr ""
 
 #: src/Tickets/Commerce/Admin_Tables/Orders.php:559
-#: src/Tribe/Attendees_Table.php:727
+#: src/Tribe/Attendees_Table.php:736
 msgid "Print"
 msgstr ""
 
@@ -4266,7 +4270,7 @@ msgstr ""
 
 #: src/Tickets/Commerce/Gateways/PayPal/Gateway.php:218
 #: src/Tickets/Commerce/Gateways/Square/Gateway.php:261
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:210
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:209
 msgid "here"
 msgstr ""
 
@@ -8513,7 +8517,7 @@ msgstr ""
 
 #: src/Tickets/Commerce/Gateways/Square/Ajax.php:93
 #: src/Tickets/Commerce/Gateways/Square/Ajax.php:120
-#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:364
+#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:426
 #: src/Tickets/Seating/Ajax_Methods.php:66
 msgid "You do not have permission to perform this action."
 msgstr ""
@@ -8563,7 +8567,7 @@ msgid "Unfortunately, Square doesn't support payments in %1$s. Please try using 
 msgstr ""
 
 #: src/Tickets/Commerce/Gateways/Square/Hooks.php:218
-#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:194
+#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:193
 msgid "Failed to process the webhook after too many tries."
 msgstr ""
 
@@ -8773,37 +8777,37 @@ msgstr ""
 msgid "Your payment went through, but the tickets you selected are no longer available. Do not pay again: contact the site for a refund."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:164
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:772
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:166
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:774
 msgid "Invalid webhook signature"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:218
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:769
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:220
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:771
 msgid "Invalid webhook payload"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:242
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:244
 msgid "Webhook received successfully"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:739
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:741
 msgid "Handle Square webhook events"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:740
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:742
 msgid "Receives and processes webhook events from Square"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:748
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:750
 msgid "The webhook secret key"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:757
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:759
 msgid "The webhook payload from Square"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:766
+#: src/Tickets/Commerce/Gateways/Square/REST/Webhook_Endpoint.php:768
 msgid "Webhook received and processed successfully"
 msgstr ""
 
@@ -8814,7 +8818,7 @@ msgid "You are using the free Square payment gateway integration. This includes 
 msgstr ""
 
 #: src/Tickets/Commerce/Gateways/Square/Settings.php:140
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:269
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:270
 #: src/Tickets/Commerce/Settings.php:298
 #: src/Tribe/Admin/Settings.php:404
 msgid "General"
@@ -8898,17 +8902,25 @@ msgstr ""
 msgid "Untitled Ticket"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:226
-#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:382
-msgid "Failed to register webhook endpoint for Square. Please check your connection settings and try again."
+#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:253
+msgid "Another Square webhook registration is in progress. Please try again in a moment."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:353
+#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:415
 msgid "Security check failed. Please refresh the page and try again."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:392
+#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:444
+#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:834
+msgid "Failed to register webhook endpoint for Square. Please check your connection settings and try again."
+msgstr ""
+
+#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:454
 msgid "Webhook endpoint successfully registered with Square."
+msgstr ""
+
+#: src/Tickets/Commerce/Gateways/Square/Webhooks.php:826
+msgid "The Square account was disconnected while its webhook was being registered."
 msgstr ""
 
 #: src/Tickets/Commerce/Gateways/Square/WhoDat.php:328
@@ -8921,59 +8933,59 @@ msgstr ""
 msgid "Your payment went through, but we could not finish your order. Please do not pay again. Contact the organizer to have your %s issued."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:78
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:77
 msgid "Stripe"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:88
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:87
 msgid "Stripe wasn't able to complete your connection request. Try again."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:93
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:92
 msgid "Stripe signup was successful but the authentication tokens could not be retrieved. Try refreshing the tokens."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:98
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:97
 msgid "Disconnecting from Stripe failed. Please try again."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:108
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:107
 msgid "Due to Regulatory Issues between Stripe and the country listed in your Stripe account, the free version of Event Tickets cannot accept connections from accounts in your country. Please use a Stripe account from a different country or purchase Event Tickets Plus to continue."
 msgstr ""
 
-#. Translators: %1$s is the opening <a> tag for the Payments Tab page link. %2$s is the closing <a> tag.
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:115
+#. Translators: %1$s is the opening <a> tag for the Stripe settings tab link. %2$s is the closing <a> tag.
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:114
 #, php-format
-msgid "Your Stripe account was disconnected from the Stripe dashboard. If you believe this is an error, you can re-connect in the %1$sPayments Tab of the Settings Page%2$s."
+msgid "Your Stripe account was disconnected from the Stripe dashboard. If you believe this is an error, you can re-connect in the %1$sStripe tab of the Payments settings%2$s."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:137
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:136
 msgid "Enable credit card payments, Afterpay, AliPay, Giropay, Klarna and more."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:212
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:211
 msgid "Stripe doesn't support your selected currency"
 msgstr ""
 
 #. Translators: %1$s: Currency Name. %2$s: Link to gateway provider's currency documentation.
-#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:215
+#: src/Tickets/Commerce/Gateways/Stripe/Gateway.php:214
 #, php-format
 msgid "Unfortunately, Stripe doesn't support payments in %1$s. Please try using a different gateway or adjusting your Tickets Commerce currency setting. You can see a list of supported currencies %2$s."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:367
+#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:366
 msgid "Something went wrong with your Webhook Creation. Please reload the page and try again later."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:383
+#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:382
 msgid "Webhook successfully set up! The page will reload now."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:559
+#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:562
 msgid "Payment Failed"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:560
+#: src/Tickets/Commerce/Gateways/Stripe/Hooks.php:563
 msgid "There was an issue processing your payment with your payment method. Please try again."
 msgstr ""
 
@@ -8991,16 +9003,16 @@ msgstr ""
 msgid "This method no longer uses the 1st param."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:234
 #: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:248
+#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:262
 msgid "The payment could not be verified. Please refresh checkout and try again."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:261
+#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:275
 msgid "The selected payment does not match the items in your cart. Please refresh checkout and try again."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:272
+#: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent_Handler.php:286
 msgid "This payment is already associated with another order. Please refresh checkout and try again."
 msgstr ""
 
@@ -9037,97 +9049,97 @@ msgid "Your payment does not match this order. Please restart your checkout proc
 msgstr ""
 
 #. Translators: %1$s The tickets commerce currency. %2$s: The currency from the Stripe account.
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:178
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:179
 #, php-format
 msgid "Tickets Commerce is configured to use %1$s as its currency but the default currency for the connected Stripe account is %2$s. Using different currencies for Tickets Commerce and Stripe may not be supported by all payment methods available in %1$s, and may result in exchange rates and conversions from %1$s to %2$s being handled by Stripe. If you believe this is an error, you can modify the Tickets Commerce currency in the main Payments tab."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:203
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:204
 msgid "Additional payment methods are available based on currency and location and must be enabled individually within your Stripe account. Some payment methods require additional billing information to be collected."
 msgstr ""
 
 #. Translators: %1$s: Opening `<span>` tag. %2$s: The currency name. %3$s: Closing `</span>` tag. %4$s: Opening `<a>` tag for Stripe link. %5$s: Closing `</a>` tag.
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:207
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:208
 #, php-format
 msgid "%1$sPayment methods available for %2$s%3$s.<br /><br /> The payment methods listed here depend on the currency selected for Tickets Commerce and the currency supported by each payment method. If you select a payment provider other than Credit Cards, additional billing information fields will be displayed at checkout as required by Stripe. You can review the payment methods and their availablity for each currency on %4$sStripe's documentation%5$s.<br /><br />"
 msgstr ""
 
 #. Translators: %1$s: The Event Tickets Plus link.
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:217
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:218
 #, php-format
 msgid "You are using the free Stripe payment gateway integration. This includes an additional 2%% fee for processing ticket sales. This fee is removed if you have an active subscription to Event Tickets Plus. %1$s."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:273
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:274
 msgid "Statement Descriptor"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:274
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:275
 msgid "This is the text that appears on the ticket purchaser bank statements. If left blank, the descriptor set in Stripe will be used."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:283
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:284
 msgid "Enable Stripe Receipt Emails"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:284
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:285
 msgid "If this option is selected, ticket buyers will get Stripe receipts, as well as Event Tickets confirmation emails."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:298
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:299
 #: src/views/registration/button-checkout.php:31
 msgid "Checkout"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:302
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:303
 msgid "Checkout Type"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:307
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:308
 msgid "Accept only credit card payments."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:308
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:309
 msgid "Accept credit card payments and additional payment methods configured in Stripe."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:313
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:314
 msgid "Credit Card field format"
 msgstr ""
 
 #. Translators: %1$s: Opening `<span>` tag. %2$s: Closing `</span>` tag.
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:324
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:325
 #, php-format
 msgid "Single field. %1$sFor streamlined checkout.%2$s"
 msgstr ""
 
 #. Translators: %1$s: Opening `<span>` tag. %2$s: Closing `</span>` tag.
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:330
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:331
 #, php-format
 msgid "Multiple fields. %1$sFor standard checkout.%2$s"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:338
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:339
 msgid "Payment methods accepted"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:379
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:380
 msgid "Credit Cards"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:416
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:417
 msgid "AfterPay and ClearPay"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:420
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:421
 msgid "Alipay"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:424
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:425
 msgid "Giropay"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:428
+#: src/Tickets/Commerce/Gateways/Stripe/Settings.php:429
 msgid "Klarna"
 msgstr ""
 
@@ -9464,11 +9476,11 @@ msgstr ""
 msgid "The coupon display name."
 msgstr ""
 
-#: src/Tickets/Commerce/Order_Modifiers/API/Fees.php:138
+#: src/Tickets/Commerce/Order_Modifiers/API/Fees.php:139
 msgid "The status of the fees to retrieve."
 msgstr ""
 
-#: src/Tickets/Commerce/Order_Modifiers/API/Fees.php:168
+#: src/Tickets/Commerce/Order_Modifiers/API/Fees.php:169
 msgid "The selected fees for the ticket."
 msgstr ""
 
@@ -11478,25 +11490,25 @@ msgid "QR API Key Generated"
 msgstr ""
 
 #. Translators: %s is the ticket ID.
-#: src/Tickets/QR/Observer.php:236
+#: src/Tickets/QR/Observer.php:240
 #, php-format
 msgid "The ticket with ID %s was deleted and cannot be checked-in."
 msgstr ""
 
 #. Translators: %s is the ticket ID.
-#: src/Tickets/QR/Observer.php:246
+#: src/Tickets/QR/Observer.php:250
 #, php-format
 msgid "The security code for ticket with ID %s does not match."
 msgstr ""
 
 #. Translators: %s is the ticket ID.
-#: src/Tickets/QR/Observer.php:257
+#: src/Tickets/QR/Observer.php:261
 #, php-format
 msgid "The ticket with ID %s has already been checked in."
 msgstr ""
 
 #. Translators: %s is the ticket ID.
-#: src/Tickets/QR/Observer.php:267
+#: src/Tickets/QR/Observer.php:271
 #, php-format
 msgid "The ticket with ID %s was checked in."
 msgstr ""
@@ -12323,13 +12335,13 @@ msgid "{count} Tickets"
 msgstr ""
 
 #: src/Tickets/Seating/Frontend/Timer.php:550
-#: src/Tickets/Seating/app/frontend/session/index.js:306
+#: src/Tickets/Seating/app/frontend/session/index.js:307
 msgctxt "Seat selection expired timer content"
 msgid "Your seat selections are no longer reserved, but tickets are still available."
 msgstr ""
 
 #: src/Tickets/Seating/Frontend/Timer.php:555
-#: src/Tickets/Seating/app/frontend/session/index.js:311
+#: src/Tickets/Seating/app/frontend/session/index.js:312
 msgctxt "Seat selection expired timer button label"
 msgid "Find Seats"
 msgstr ""
@@ -12359,7 +12371,7 @@ msgid "Sold Out"
 msgstr ""
 
 #: src/Tickets/Seating/Frontend/Timer.php:614
-#: src/Tickets/Seating/app/frontend/session/index.js:305
+#: src/Tickets/Seating/app/frontend/session/index.js:306
 msgctxt "Seat selection expired timer title"
 msgid "Time limit expired"
 msgstr ""
@@ -12525,33 +12537,37 @@ msgid "Seat"
 msgstr ""
 
 #: src/Tickets/Seating/Orders/Attendee.php:90
-#: src/Tickets/Seating/Orders/Attendee.php:403
+#: src/Tickets/Seating/Orders/Attendee.php:426
 msgid "Unassigned"
 msgstr ""
 
-#: src/Tickets/Seating/Orders/Attendee.php:295
+#: src/Tickets/Seating/Orders/Attendee.php:318
 msgid "No assigned seat"
 msgstr ""
 
-#: src/Tickets/Seating/Orders/Attendee.php:318
+#: src/Tickets/Seating/Orders/Attendee.php:341
 msgid "Unknown"
 msgstr ""
 
 #. Translators: %1$s: the post/event title, %2$d: the post/event ID.
-#: src/Tickets/Seating/Orders/Controller.php:304
+#: src/Tickets/Seating/Orders/Controller.php:307
 #, php-format
 msgctxt "seat report screen heading"
 msgid "Seats for: %1$s [#%2$d]"
 msgstr ""
 
-#: src/Tickets/Seating/Orders/Seats_Report.php:80
-#: src/Tickets/Seating/Orders/Seats_Report.php:228
+#: src/Tickets/Seating/Orders/Seats_Report.php:89
+#: src/Tickets/Seating/Orders/Seats_Report.php:242
 #: src/Tickets/Seating/Orders/Seats_Tab.php:51
 msgid "Seats"
 msgstr ""
 
+#: src/Tickets/Seating/Orders/Seats_Report.php:158
+msgid "Sorry, you are not allowed to view the seats of this post."
+msgstr ""
+
 #. translators: %s: post type
-#: src/Tickets/Seating/Orders/Seats_Report.php:224
+#: src/Tickets/Seating/Orders/Seats_Report.php:238
 #, php-format
 msgid "See seats purchased for this %s"
 msgstr ""
@@ -12857,65 +12873,65 @@ msgstr ""
 msgid "Manage attendees"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:105
+#: src/Tribe/Admin/Move_Tickets.php:119
 msgid "Move Attendees"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:139
+#: src/Tribe/Admin/Move_Tickets.php:154
 msgid "Woops! We could not complete the requested operation due to an unforeseen problem."
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:140
+#: src/Tribe/Admin/Move_Tickets.php:155
 msgid "Unable to update the post list. Please refresh the page and try again."
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:141
+#: src/Tribe/Admin/Move_Tickets.php:156
 msgid "No results found - you may need to widen your search criteria."
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:142
+#: src/Tribe/Admin/Move_Tickets.php:157
 msgid "No tickets were found for this post."
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:143
+#: src/Tribe/Admin/Move_Tickets.php:158
 msgid "Loading, please wait&hellip;"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:271
+#: src/Tribe/Admin/Move_Tickets.php:292
 msgctxt "attendee screen bulk actions"
 msgid "Move"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:523
-#: src/Tribe/Admin/Move_Ticket_Types.php:135
+#: src/Tribe/Admin/Move_Tickets.php:625
+#: src/Tribe/Admin/Move_Ticket_Types.php:136
 msgid "You do not have permission to perform this action. Please reload the page."
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:532
+#: src/Tribe/Admin/Move_Tickets.php:634
 #, php-format
 msgid "%1$s could not be moved: valid %2$s IDs or a destination ID were not provided."
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:544
+#: src/Tribe/Admin/Move_Tickets.php:646
 #, php-format
 msgid "%s could not be moved: there was an unexpected failure during reassignment."
 msgstr ""
 
 #. translators: %s is the linked title of the ticket type the tickets were assigned to.
-#: src/Tribe/Admin/Move_Tickets.php:554
+#: src/Tribe/Admin/Move_Tickets.php:656
 #, php-format
 msgctxt "moved tickets success message fragment"
 msgid "assigned to %s"
 msgstr ""
 
 #. translators: %s is the linked title of the event post the ticket type was moved to.
-#: src/Tribe/Admin/Move_Tickets.php:562
+#: src/Tribe/Admin/Move_Tickets.php:664
 #, php-format
 msgctxt "moved tickets success message fragment"
 msgid "moved to %s and"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:570
+#: src/Tribe/Admin/Move_Tickets.php:672
 #, php-format
 msgid "%1$d attendee for %2$s was successfully %3$s. By default, we adjust capacity and stock, however, we recommend reviewing each as needed to ensure numbers are correct. This attendee will receive an email notifying them of the change."
 msgid_plural "%1$d attendees for %2$s were successfully %3$s. By default, we adjust capacity and stock, however, we recommend reviewing each as needed to ensure numbers are correct. These attendees will receive an email notifying them of the change."
@@ -12923,18 +12939,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %1$s is the linked title of the destination event, %2$s is the linked title of the destination ticket type, %3$s is the linked title of the source event, %4$s is the linked title of the source ticket type.
-#: src/Tribe/Admin/Move_Tickets.php:722
+#: src/Tribe/Admin/Move_Tickets.php:833
 #, php-format
 msgid "This attendee was moved to %1$s %2$s from %3$s %4$s"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:847
-#: src/Tribe/Admin/Move_Ticket_Types.php:332
+#: src/Tribe/Admin/Move_Tickets.php:958
+#: src/Tribe/Admin/Move_Ticket_Types.php:347
 #, php-format
 msgid "Changes to your tickets from %s"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Tickets.php:910
+#: src/Tribe/Admin/Move_Tickets.php:1021
 #, php-format
 msgid "This ticket was moved to %1$s from %2$s"
 msgstr ""
@@ -12949,24 +12965,30 @@ msgid "Move %s"
 msgstr ""
 
 #. translators: %1$s is the ticket type label, %2$s is the destination post label.
-#: src/Tribe/Admin/Move_Ticket_Types.php:114
+#: src/Tribe/Admin/Move_Ticket_Types.php:115
 #, php-format
 msgid "%1$s type could not be moved: the %2$s type or destination post was invalid."
 msgstr ""
 
+#. translators: %1$s is the ticket type label.
+#: src/Tribe/Admin/Move_Ticket_Types.php:147
+#, php-format
+msgid "%1$s type could not be moved: it cannot be added to the selected post."
+msgstr ""
+
 #. Translators: %s is the ticket label.
-#: src/Tribe/Admin/Move_Ticket_Types.php:146
+#: src/Tribe/Admin/Move_Ticket_Types.php:161
 #, php-format
 msgid "%s type could not be moved: unexpected failure during reassignment."
 msgstr ""
 
 #. translators: %1$s is the ticket type label, %2$s is the ticket type name, %3$s is the source post name, %4$s is the destination post name, %5$s is the ticket type label plural, %6$s is the ticket type label singular.
-#: src/Tribe/Admin/Move_Ticket_Types.php:159
+#: src/Tribe/Admin/Move_Ticket_Types.php:174
 #, php-format
 msgid "%1$s type %2$s for %3$s was successfully moved to %4$s. All previously sold %5$s have been transferred to %4$s. Please adjust capacity and stock manually as needed. %2$s %6$s holders have received an email notifying them of the change. You may now close this window!"
 msgstr ""
 
-#: src/Tribe/Admin/Move_Ticket_Types.php:231
+#: src/Tribe/Admin/Move_Ticket_Types.php:246
 #, php-format
 msgid "%1$s type was moved to <a href=\"%2$s\" target=\"_blank\">%3$s</a> from <a href=\"%4$s\" target=\"_blank\">%5$s</a>"
 msgstr ""
@@ -13238,37 +13260,37 @@ msgstr ""
 msgid "Email sent successfully!"
 msgstr ""
 
-#: src/Tribe/Attendees_Table.php:127
+#: src/Tribe/Attendees_Table.php:136
 msgctxt "attendee table"
 msgid "Attendee Information"
 msgstr ""
 
-#: src/Tribe/Attendees_Table.php:129
+#: src/Tribe/Attendees_Table.php:138
 msgctxt "attendee table"
 msgid "Status"
 msgstr ""
 
-#: src/Tribe/Attendees_Table.php:137
+#: src/Tribe/Attendees_Table.php:146
 msgctxt "attendee table"
 msgid "Security Code"
 msgstr ""
 
-#: src/Tribe/Attendees_Table.php:145
+#: src/Tribe/Attendees_Table.php:154
 msgctxt "attendee table"
 msgid "Check in"
 msgstr ""
 
 #. Translators: %d is the order ID.
-#: src/Tribe/Attendees_Table.php:350
+#: src/Tribe/Attendees_Table.php:359
 #, php-format
 msgid "View or edit order #%d"
 msgstr ""
 
-#: src/Tribe/Attendees_Table.php:766
+#: src/Tribe/Attendees_Table.php:775
 msgid "Check in"
 msgstr ""
 
-#: src/Tribe/Attendees_Table.php:767
+#: src/Tribe/Attendees_Table.php:776
 msgid "Undo Check in"
 msgstr ""
 
@@ -16418,7 +16440,7 @@ msgstr ""
 msgid "The ticket \"%s\" was not saved."
 msgstr ""
 
-#: src/modules/data/shared/move/sagas.js:121
+#: src/modules/data/shared/move/sagas.js:130
 msgid "The move could not be completed. Please reload the page and try again."
 msgstr ""
 

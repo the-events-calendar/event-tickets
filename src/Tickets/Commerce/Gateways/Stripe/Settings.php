@@ -148,6 +148,7 @@ class Settings extends Abstract_Settings {
 	 * Trigger a dismissible admin notice if Tickets Commerce and Stripe currencies are not the same.
 	 *
 	 * @since 5.3.0
+	 * @since 5.31.3 Escape both currency codes in the notice.
 	 */
 	public function alert_currency_mismatch() {
 		$merchant = tribe( Merchant::class );
@@ -176,8 +177,8 @@ class Settings extends Abstract_Settings {
 					sprintf(
 					// Translators: %1$s The tickets commerce currency. %2$s: The currency from the Stripe account.
 						__( 'Tickets Commerce is configured to use %1$s as its currency but the default currency for the connected Stripe account is %2$s. Using different currencies for Tickets Commerce and Stripe may not be supported by all payment methods available in %1$s, and may result in exchange rates and conversions from %1$s to %2$s being handled by Stripe. If you believe this is an error, you can modify the Tickets Commerce currency in the main Payments tab.', 'event-tickets' ),
-						$site_currency,
-						$stripe_currency
+						esc_html( $site_currency ),
+						esc_html( $stripe_currency )
 					),
 			]
 		);

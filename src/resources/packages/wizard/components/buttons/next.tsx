@@ -7,7 +7,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { SETTINGS_STORE_KEY, MODAL_STORE_KEY } from '../../data';
 import { API_ENDPOINT } from '../../data/settings/constants';
 
-const NextButton = ( { disabled, moveToNextTab, tabSettings, onSuccess } ) => {
+const NextButton = ( { disabled, moveToNextTab, tabSettings, isLastTab, onSuccess } ) => {
 	const completeTab = useDispatch( SETTINGS_STORE_KEY ).completeTab;
 	const { closeModal } = useDispatch( MODAL_STORE_KEY );
 
@@ -17,8 +17,6 @@ const NextButton = ( { disabled, moveToNextTab, tabSettings, onSuccess } ) => {
 	const getSettings = useSelect( ( select ) => select( SETTINGS_STORE_KEY ).getSettings );
 	const getCompletedTabs = useSelect( ( select ) => select( SETTINGS_STORE_KEY ).getCompletedTabs );
 	const getSkippedTabs = useSelect( ( select ) => select( SETTINGS_STORE_KEY ).getSkippedTabs );
-
-	const isLastTab = tabSettings.currentTab === 4;
 
 	const [ isSaving, setSaving ] = useState( false );
 	const [ isClicked, setClicked ] = useState( false );

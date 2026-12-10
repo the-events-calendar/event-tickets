@@ -11,9 +11,10 @@ import { SETTINGS_STORE_KEY } from '../../../data/settings/constants';
 interface SuccessContentProps {
 	onlyActivated?: boolean;
 	alreadyActivated?: boolean;
+	tabIndex: number;
 }
 
-const SuccessContent = ( { onlyActivated = false }: SuccessContentProps ) => {
+const SuccessContent = ( { onlyActivated = false, tabIndex }: SuccessContentProps ) => {
 	const tecWizardCompleted = useSelect(
 		( select ) => select( SETTINGS_STORE_KEY ).getSetting( 'tec-wizard-completed' ) || false,
 		[]
@@ -25,7 +26,7 @@ const SuccessContent = ( { onlyActivated = false }: SuccessContentProps ) => {
 	useEffect( () => {
 		if ( isClicked ) {
 			// Mark the last tab as completed
-			completeTab( 3 );
+			completeTab( tabIndex );
 			// Update settings to mark wizard as finished
 			updateSettings( {
 				finished: true,
@@ -68,7 +69,7 @@ const SuccessContent = ( { onlyActivated = false }: SuccessContentProps ) => {
 						? __( 'Go to The Events Calendar Settings', 'event-tickets' )
 						: __( 'Continue to The Events Calendar Setup', 'event-tickets' ) }
 				</Button>
-				<FinishButton />
+				<FinishButton tabIndex={ tabIndex } />
 			</div>
 		</>
 	);

@@ -146,13 +146,16 @@ if ( ! function_exists( 'tribe_events_count_available_tickets' ) ) {
 	/**
 	 * Counts the total number of tickets still available for sale for a specific event.
 	 *
+	 * @since 5.31.3 Counts the event's shared capacity only while one of its tickets uses it.
+	 *
 	 * @param int|WP_Post $event The event.
 	 *
 	 * @return int `0` if no tickets available, `-1` if Unlimited, else integer value.
 	 */
 	function tribe_events_count_available_tickets( $event = null ) {
 
-		$count = 0;
+		$count       = 0;
+		$uses_shared = false;
 
 		$event = tribe_tickets_parent_post( $event );
 		if ( null === $event ) {
@@ -163,6 +166,9 @@ if ( ! function_exists( 'tribe_events_count_available_tickets' ) ) {
 		foreach ( Tribe__Tickets__Tickets::get_all_event_tickets( $event->ID ) as $ticket ) {
 
 			$global_stock_mode = $ticket->global_stock_mode();
+			$uses_shared       = $uses_shared
+				|| Tribe__Tickets__Global_Stock::GLOBAL_STOCK_MODE === $global_stock_mode
+				|| Tribe__Tickets__Global_Stock::CAPPED_STOCK_MODE === $global_stock_mode;
 
 			if ( $global_stock_mode === Tribe__Tickets__Global_Stock::GLOBAL_STOCK_MODE ) {
 				continue;
@@ -181,8 +187,9 @@ if ( ! function_exists( 'tribe_events_count_available_tickets' ) ) {
 			$count += (int) $stock_level; // Explicit cast as a failsafe in case a string slips through.
 		}
 
+		// Shared capacity stays enabled on the event after its tickets stop using it, as when a ticket switches to its own.
 		$global_stock = new Tribe__Tickets__Global_Stock( $event->ID );
-		$global_stock = $global_stock->is_enabled() ? $global_stock->get_stock_level() : 0;
+		$global_stock = $uses_shared && $global_stock->is_enabled() ? $global_stock->get_stock_level() : 0;
 		return $count + $global_stock;
 	}
 }//end if

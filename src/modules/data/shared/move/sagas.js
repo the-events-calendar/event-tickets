@@ -50,15 +50,20 @@ export function* _fetch( params ) {
 /**
  * Fetches usable oost types
  *
+ * @since 5.31.3 Sends the ticket type being moved, so only the post types it can be moved to are listed.
+ *
  * @yield
+ * @param {Object} args                The fetch arguments.
+ * @param {number} args.ticket_type_id The ID of the ticket type being moved.
  */
-export function* fetchPostTypes() {
+export function* fetchPostTypes( { ticket_type_id } = {} ) {
 	try {
 		yield put( {
 			type: types.FETCH_POST_TYPES,
 		} );
 		const { data } = yield call( _fetch, {
 			action: 'move_tickets_get_post_types',
+			...( ticket_type_id ? { ticket_type_id } : {} ),
 		} );
 		yield put( {
 			type: types.FETCH_POST_TYPES_SUCCESS,
@@ -76,13 +81,16 @@ export function* fetchPostTypes() {
 /**
  * Fetches filtered posts based on criteria
  *
+ * @since 5.31.3 Sends the ticket type being moved, so only the posts it can be moved to are listed.
+ *
  * @yield
- * @param {Object} args              The search criteria.
- * @param {Array}  args.ignore       Post IDs to ignore.
- * @param {string} args.post_type    The post type to search.
- * @param {string} args.search_terms The search terms.
+ * @param {Object} args                The search criteria.
+ * @param {Array}  args.ignore         Post IDs to ignore.
+ * @param {string} args.post_type      The post type to search.
+ * @param {string} args.search_terms   The search terms.
+ * @param {number} args.ticket_type_id The ID of the ticket type being moved.
  */
-export function* fetchPostChoices( { ignore, post_type, search_terms = '' } ) {
+export function* fetchPostChoices( { ignore, post_type, search_terms = '', ticket_type_id } ) {
 	try {
 		yield put( {
 			type: types.FETCH_POST_CHOICES,
@@ -92,6 +100,7 @@ export function* fetchPostChoices( { ignore, post_type, search_terms = '' } ) {
 			ignore,
 			post_type,
 			search_terms,
+			...( ticket_type_id ? { ticket_type_id } : {} ),
 		} );
 		yield put( {
 			type: types.FETCH_POST_CHOICES_SUCCESS,
@@ -160,11 +169,19 @@ export function* getCurrentPostId() {
 	return yield call( [ wpSelect( 'core/editor' ), 'getCurrentPostId' ] );
 }
 
+/**
+ * Fetches the posts matching the modal's criteria.
+ *
+ * @since 5.31.3 Sends the ticket type being moved.
+ *
+ * @yield
+ */
 export function* getPostChoices() {
 	const params = yield all( {
 		post_type: select( selectors.getModalPostType ),
 		search_terms: select( selectors.getModalSearch ),
 		ignore: call( getCurrentPostId ),
+		ticket_type_id: select( selectors.getModalTicketId ),
 	} );
 	yield call( fetchPostChoices, params );
 }
@@ -199,8 +216,16 @@ export function* onModalHide() {
 	yield put( { type: types.RESET_MODAL_DATA } );
 }
 
+/**
+ * Fetches the post types and posts the modal starts with.
+ *
+ * @since 5.31.3 Sends the ticket type being moved.
+ *
+ * @yield
+ */
 export function* initialize() {
-	yield all( [ call( fetchPostTypes ), call( getPostChoices ) ] );
+	const ticket_type_id = yield select( selectors.getModalTicketId );
+	yield all( [ call( fetchPostTypes, { ticket_type_id } ), call( getPostChoices ) ] );
 }
 
 export default function* watchers() {

@@ -206,6 +206,8 @@ var tribe_move_tickets = tribe_move_tickets || {};
 				check: tribe_move_tickets_data.check,
 			};
 
+			add_moving_ticket_type( request );
+
 			$.post( ajaxurl, request, function ( response ) {
 				if ( 'undefined' === typeof response.data || 'object' !== typeof response.data.posts ) {
 					return;
@@ -241,6 +243,14 @@ var tribe_move_tickets = tribe_move_tickets || {};
 				search_terms: $search_terms.val(),
 				ignore: tribe_move_tickets_data.src_post_id,
 			};
+
+			add_moving_ticket_type( request );
+
+			// When moving attendees, list only the posts with a ticket they can move to.
+			if ( 'move_tickets' === tribe_move_tickets_data.mode ) {
+				request.provider = tribe_move_tickets_data.provider;
+				request.ticket_ids = tribe_move_tickets_data.ticket_ids;
+			}
 
 			$.post( ajaxurl, request, function ( response ) {
 				if ( 'undefined' === typeof response.data || 'object' !== typeof response.data.posts ) {
@@ -527,6 +537,19 @@ var tribe_move_tickets = tribe_move_tickets || {};
 
 		function on_failure() {
 			$processing.html( tribe_move_tickets_data.unexpected_failure );
+		}
+	}
+
+	/**
+	 * When moving a ticket type, tells the server which one, so it lists only the posts it can be moved to.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param {Object} request The request data.
+	 */
+	function add_moving_ticket_type( request ) {
+		if ( 'ticket_type_only' === tribe_move_tickets_data.mode ) {
+			request.ticket_type_id = tribe_move_tickets_data.ticket_type_id;
 		}
 	}
 

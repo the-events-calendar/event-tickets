@@ -60,11 +60,12 @@ class Payment_Intent_Handler {
 	 * Gets the existing Payment Intent if it is valid.
 	 *
 	 * @since 5.19.3
+	 * @since 5.31.3 Falls back to the server's record of the issued Payment Intent when its cookie is missing.
 	 *
 	 * @return array|null
 	 */
 	protected function get_existing_if_valid(): ?array {
-		$existing_payment_intent_id = $this->get_payment_intent_cookie();
+		$existing_payment_intent_id = $this->get_issued_payment_intent_id();
 		if ( ! $existing_payment_intent_id ) {
 			return null;
 		}
@@ -140,23 +141,35 @@ class Payment_Intent_Handler {
 	 * Retrieve the payment intent ID from a cookie.
 	 *
 	 * @since 5.19.3
+	 * @since 5.31.3 Keeps the ID's case, which Stripe treats as part of the ID.
 	 *
-	 * @return ?string
+	 * @return ?string The PaymentIntent ID, or null when the cookie holds none.
 	 */
 	public function get_payment_intent_cookie(): ?string {
-		return ! empty( $_COOKIE[ $this->get_payment_intent_cookie_name() ] ) ? sanitize_key( $_COOKIE[ $this->get_payment_intent_cookie_name() ] ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE
+		$cookie = $_COOKIE[ $this->get_payment_intent_cookie_name() ] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE
+
+		if ( ! is_string( $cookie ) ) {
+			return null;
+		}
+
+		$payment_intent_id = preg_replace( '/[^A-Za-z0-9_]/', '', wp_unslash( $cookie ) );
+
+		return $payment_intent_id ? $payment_intent_id : null;
 	}
 
 	/**
 	 * Store the payment intent ID in a cookie.
 	 *
 	 * @since 5.19.3
+	 * @since 5.31.3 Also records the ID on the server, against the cart, whether or not headers were sent.
 	 *
 	 * @param mixed $payment_intent_id The payment intent ID.
 	 *
 	 * @return bool
 	 */
 	public function store_payment_intent_cookie( $payment_intent_id ): bool {
+		$this->store_issued_payment_intent_id( is_string( $payment_intent_id ) ? $payment_intent_id : null );
+
 		if ( headers_sent() ) {
 			return false;
 		}
@@ -211,6 +224,8 @@ class Payment_Intent_Handler {
 	 * @since 5.8.1   Added customer's name / event name to the payment intent description
 	 * @since 5.28.5.1     Added validation to ensure the PaymentIntent amount matches the order total
 	 * @since 5.30.3.1     Reject a PaymentIntent not issued to this browser's checkout, or already bound to another order.
+	 * @since 5.31.3          Compare the submitted PaymentIntent ID with the issued one exactly, case included.
+	 * @since 5.31.3          Recognizes the issued PaymentIntent from the server's record when its cookie is missing.
 	 *
 	 * @param array    $data  The purchase data received from the front-end.
 	 * @param \WP_Post $order The order object.
@@ -222,13 +237,12 @@ class Payment_Intent_Handler {
 
 		/*
 		 * Only bind the intent this checkout issued to this browser: binding one by its ID alone would
-		 * hand its client secret to anyone who learned the ID. The cookie is compared lower case
-		 * because get_payment_intent_cookie() reads it through sanitize_key().
+		 * hand its client secret to anyone who learned the ID.
 		 */
 		$requested_id = $data['payment_intent']['id'] ?? '';
-		$issued_id    = $this->get_payment_intent_cookie();
+		$issued_id    = $this->get_issued_payment_intent_id();
 
-		if ( ! is_string( $requested_id ) || ! $issued_id || strtolower( $requested_id ) !== $issued_id ) {
+		if ( ! is_string( $requested_id ) || ! $issued_id || $requested_id !== $issued_id ) {
 			return new WP_Error(
 				'tec-tc-gateway-stripe-payment-intent-invalid',
 				__( 'The payment could not be verified. Please refresh checkout and try again.', 'event-tickets' )
@@ -432,6 +446,72 @@ class Payment_Intent_Handler {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Gets the ID of the Payment Intent checkout issued to the current cart.
+	 *
+	 * Some hosts drop the intent cookie while keeping the cart cookie, so the server's record, keyed
+	 * by the intent cookie's name (which embeds the cart hash), stands in for it.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @return ?string The issued Payment Intent ID, or null when this cart was not issued one.
+	 */
+	private function get_issued_payment_intent_id(): ?string {
+		$from_cookie = $this->get_payment_intent_cookie();
+
+		if ( $from_cookie ) {
+			return $from_cookie;
+		}
+
+		$record_key  = $this->get_issued_payment_intent_record_key();
+		$from_record = $record_key ? get_transient( $record_key ) : null;
+
+		return is_string( $from_record ) && preg_match( '/^pi_\w+$/', $from_record ) ? $from_record : null;
+	}
+
+	/**
+	 * Records, or forgets, the Payment Intent issued to the current cart.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @param ?string $payment_intent_id The Payment Intent ID, or null to forget it.
+	 *
+	 * @return void
+	 */
+	private function store_issued_payment_intent_id( ?string $payment_intent_id ): void {
+		$record_key = $this->get_issued_payment_intent_record_key();
+
+		if ( ! $record_key ) {
+			return;
+		}
+
+		if ( ! $payment_intent_id ) {
+			delete_transient( $record_key );
+
+			return;
+		}
+
+		// The record backs the cookie, so it lives as long as the cookie would.
+		$lifetime = max( 1, tribe( Cart::class )->get_cart_expiration() - time() );
+
+		set_transient( $record_key, $payment_intent_id, $lifetime );
+	}
+
+	/**
+	 * Gets the transient key of the current cart's issued Payment Intent record.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @return ?string The key, or null when there is no cart: carts without a hash must not share a record.
+	 */
+	private function get_issued_payment_intent_record_key(): ?string {
+		if ( ! tribe( Cart::class )->get_cart_hash() ) {
+			return null;
+		}
+
+		return $this->get_payment_intent_cookie_name();
 	}
 
 	// phpcs:disable

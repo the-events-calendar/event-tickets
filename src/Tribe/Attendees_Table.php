@@ -36,6 +36,15 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 	protected $per_page_option;
 
 	/**
+	 * Whether this table already handled the request's bulk or row action.
+	 *
+	 * @since 5.31.3
+	 *
+	 * @var bool
+	 */
+	private $actions_processed = false;
+
+	/**
 	 * Class constructor
 	 *
 	 * @see WP_List_Table::__construct()
@@ -781,8 +790,16 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 	 * Handler for the different bulk actions
 	 *
 	 * @since 5.31.2 Requires the current user to be able to manage the attendees of the page's event.
+	 * @since 5.31.3 Runs the action once per table, however many times the table is prepared.
 	 */
 	public function process_actions() {
+		// The tabbed Attendees page prepares the table twice: for the Export button and to render it.
+		if ( $this->actions_processed ) {
+			return;
+		}
+
+		$this->actions_processed = true;
+
 		if ( ! $this->validate_action_nonce() ) {
 			return;
 		}

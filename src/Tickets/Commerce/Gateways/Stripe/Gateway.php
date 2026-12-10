@@ -5,7 +5,6 @@ namespace TEC\Tickets\Commerce\Gateways\Stripe;
 use TEC\Tickets\Commerce\Gateways\Contracts\Abstract_Gateway;
 use TEC\Tickets\Commerce\Gateways\Contracts\Traits\Paid_Gateway;
 use TEC\Tickets\Commerce\Gateways\Stripe\REST\Return_Endpoint;
-use TEC\Tickets\Commerce\Payments_Tab;
 use TEC\Tickets\Commerce\Settings as TC_Settings;
 use TEC\Tickets\Commerce\Status\Status_Handler;
 use TEC\Tickets\Commerce\Utils\Currency;
@@ -111,9 +110,9 @@ class Gateway extends Abstract_Gateway {
 			[
 				'slug'    => 'tc-stripe-account-disconnected',
 				'content' => sprintf(
-					// Translators: %1$s is the opening <a> tag for the Payments Tab page link. %2$s is the closing <a> tag.
-					__( 'Your Stripe account was disconnected from the Stripe dashboard. If you believe this is an error, you can re-connect in the %1$sPayments Tab of the Settings Page%2$s.', 'event-tickets' ),
-					'<a href="' . tribe( Payments_Tab::class )->get_url( [ 'tc-section' => Gateway::get_key() ] ) . '">',
+					// Translators: %1$s is the opening <a> tag for the Stripe settings tab link. %2$s is the closing <a> tag.
+					__( 'Your Stripe account was disconnected from the Stripe dashboard. If you believe this is an error, you can re-connect in the %1$sStripe tab of the Payments settings%2$s.', 'event-tickets' ),
+					'<a href="' . esc_url( static::get_settings_url() ) . '">',
 					'</a>' ),
 				'type'    => 'error',
 				'dismiss' => true,

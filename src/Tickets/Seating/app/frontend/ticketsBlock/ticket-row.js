@@ -1,4 +1,4 @@
-import { createHtmlComponentFromTemplateString } from '../../utils';
+import { decodeEntities, isCssColor } from '../../utils';
 
 /**
  * @typedef {Object} TicketRowProps
@@ -12,31 +12,59 @@ import { createHtmlComponentFromTemplateString } from '../../utils';
  */
 
 /**
+ * Creates a div with a class, setting its text through `textContent`.
+ *
+ * @since 5.31.3
+ *
+ * @param {string}      className The CSS class.
+ * @param {string|null} text      The text, or null for an empty element.
+ *
+ * @return {HTMLElement} The element.
+ */
+function createDiv( className, text = null ) {
+	const element = document.createElement( 'div' );
+	element.className = className;
+
+	if ( text !== null ) {
+		element.textContent = text;
+	}
+
+	return element;
+}
+
+/**
  * Create a Ticket Row component for the Seat Selection modal ticket block.
  *
  * @since 5.16.0
+ * @since 5.31.3 Builds the row through DOM APIs and applies the seat color only when it is a CSS color.
  *
  * @param {TicketRowProps} props The props for the Ticket Row component.
  *
  * @return {HTMLElement} The HTML element for the Ticket Row component.
  */
 export function TicketRow( props ) {
-	return createHtmlComponentFromTemplateString(
-		`<div class="tec-tickets-seating__ticket-row"
-			data-seat-type-id="{seatTypeId}"
-			data-ticket-id="{ticketId}"
-			data-price="{price}"
-			data-seat-label="{seatLabel}"
-			>
-			<div class="tec-tickets-seating__seat-color" style="background: {color}"></div>
+	const row = createDiv( 'tec-tickets-seating__ticket-row' );
+	row.dataset.seatTypeId = String( props.seatTypeId ?? '' );
+	row.dataset.ticketId = String( props.ticketId ?? '' );
+	row.dataset.price = String( props.price ?? '' );
+	row.dataset.seatLabel = String( props.seatLabel ?? '' );
 
-			<div class="tec-tickets-seating__label">
-				<div class="tec-tickets-seating__ticket-name">{ticketName}</div>
-				<div class="tec-tickets-seating__seat-label">{seatLabel}</div>
-			</div>
+	const seatColor = createDiv( 'tec-tickets-seating__seat-color' );
+	if ( isCssColor( props.color ) ) {
+		seatColor.style.backgroundColor = props.color;
+	}
 
-			<div class="tec-tickets-seating__ticket-price">{formattedPrice}</div>
-		</div>`,
-		props
+	const label = createDiv( 'tec-tickets-seating__label' );
+	label.append(
+		createDiv( 'tec-tickets-seating__ticket-name', decodeEntities( props.ticketName ) ),
+		createDiv( 'tec-tickets-seating__seat-label', String( props.seatLabel ?? '' ) )
 	);
+
+	row.append(
+		seatColor,
+		label,
+		createDiv( 'tec-tickets-seating__ticket-price', decodeEntities( props.formattedPrice ) )
+	);
+
+	return row;
 }

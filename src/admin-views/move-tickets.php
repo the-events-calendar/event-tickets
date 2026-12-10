@@ -3,6 +3,7 @@
  * @var string $title
  * @var array  $attendees
  * @var bool   $multiple_providers
+ * @var bool   $rsvp_and_tickets
  * @var string $event_name
  * @var string $mode
  */
@@ -17,6 +18,12 @@
 		<?php if ( 'ticket_type_only' !== $mode && empty( $attendees ) ) : ?>
 			<div class="error">
 				<p> <?php esc_html_e( 'No attendees specified! Please try again.', 'event-tickets' ); ?> </p>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( 'ticket_type_only' !== $mode && ! empty( $rsvp_and_tickets ) ) : ?>
+			<div class="error">
+				<p> <?php esc_html_e( 'RSVP guests and ticket holders can\'t be moved together. Move them separately.', 'event-tickets' ); ?> </p>
 			</div>
 		<?php endif; ?>
 

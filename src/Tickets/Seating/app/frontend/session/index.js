@@ -1,9 +1,9 @@
 import { localizedData } from './localized-data';
 import './style.pcss';
 import { doAction, applyFilters } from '@wordpress/hooks';
-import { InterruptDialogComponent } from './interrupt-dialog-component';
+import { InterruptDialogComponent, onInterruptRedirectClick } from './interrupt-dialog-component';
 import { _x } from '@wordpress/i18n';
-import { onReady } from '../../utils';
+import { decodeEntities, onReady } from '../../utils';
 
 const {
 	ajaxUrl,
@@ -286,6 +286,7 @@ function setTimerTimeLeft( timerElement, minutes, seconds ) {
  * Fetches the data required to render the correct timer expiration modal on the frontend.
  *
  * @since 5.16.0
+ * @since 5.31.3 The backend's values are returned as plain text.
  *
  * @return {Promise<InterruptModalData>} The data required to render the correct timer expiration modal on the frontend.
  */
@@ -324,11 +325,12 @@ async function fetchInterruptModalData() {
 		return defaultData;
 	}
 
+	// The backend escapes these values for HTML; the dialog places them as text.
 	return {
-		title: responseJson.data.title || defaultData.title,
-		content: responseJson.data.content || defaultData.content,
-		buttonLabel: responseJson.data.buttonLabel || defaultData.buttonLabel,
-		redirectUrl: responseJson.data.redirectUrl || defaultData.redirectUrl,
+		title: decodeEntities( responseJson.data.title ) || defaultData.title,
+		content: decodeEntities( responseJson.data.content ) || defaultData.content,
+		buttonLabel: decodeEntities( responseJson.data.buttonLabel ) || defaultData.buttonLabel,
+		redirectUrl: decodeEntities( responseJson.data.redirectUrl ) || defaultData.redirectUrl,
 	};
 }
 
@@ -336,6 +338,7 @@ async function fetchInterruptModalData() {
  * Returns  the interrupt dialog element.
  *
  * @since 5.16.0
+ * @since 5.31.3 Listens for clicks on the dialog's redirect button.
  *
  * @return {Promise<Object|null>} Either the interrupt dialog element or `null` if it could not be found.
  */
@@ -375,6 +378,7 @@ async function getInterruptDialogElement() {
 		} );
 
 		targetDom.querySelector( appendTarget )?.appendChild( interruptDialogElement );
+		document.addEventListener( 'click', onInterruptRedirectClick );
 	}
 
 	// @see tec-a11y-dialog.js in Common.

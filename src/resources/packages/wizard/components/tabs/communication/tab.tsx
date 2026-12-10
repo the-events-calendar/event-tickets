@@ -8,7 +8,7 @@ import NextButton from '../../buttons/next';
 import SkipButton from '../../buttons/skip';
 import EmailIcon from './img/email';
 
-const CommunicationContent = ( { moveToNextTab, skipToNextTab } ) => {
+const CommunicationContent = ( { moveToNextTab, skipToNextTab, tabIndex, isLastTab } ) => {
 	const userEmailFromStore = useSelect(
 		( select ) => select( SETTINGS_STORE_KEY ).getSetting( 'userEmail' ) || '',
 		[]
@@ -71,7 +71,7 @@ const CommunicationContent = ( { moveToNextTab, skipToNextTab } ) => {
 	const tabCommunication = {
 		userEmail,
 		userName,
-		currentTab: 3,
+		currentTab: tabIndex,
 	};
 
 	// Compute whether the "Continue" button should be enabled
@@ -162,11 +162,12 @@ const CommunicationContent = ( { moveToNextTab, skipToNextTab } ) => {
 				</div>
 				<NextButton
 					tabSettings={ tabCommunication }
+					isLastTab={ isLastTab }
 					moveToNextTab={ moveToNextTab }
 					disabled={ ! canContinue }
 					onSuccess={ () => {} }
 				/>
-				<SkipButton skipToNextTab={ skipToNextTab } currentTab={ 2 } />
+				<SkipButton skipToNextTab={ skipToNextTab } tabIndex={ tabIndex } isLastTab={ isLastTab } />
 			</div>
 		</>
 	);

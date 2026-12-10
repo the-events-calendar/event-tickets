@@ -21,6 +21,17 @@
 		border-radius: var(--tec-spacer-0);
 		height: var(--tec-spacer-3);
 		width: var(--tec-spacer-3);
+
+		/*
+		 * The box stays 16px on small screens, so the tick keeps the size and offset of
+		 * core's forms.css desktop rule (1.3125rem, -0.1875rem 0 0 -0.25rem at a 16px root);
+		 * below 782px WordPress enlarges it for a 25px box. In px so it tracks the px box.
+		 */
+		&:checked::before {
+			height: 21px;
+			margin: -3px 0 0 -4px;
+			width: 21px;
+		}
 	}
 
 	.tribe-editor__checkbox__label {

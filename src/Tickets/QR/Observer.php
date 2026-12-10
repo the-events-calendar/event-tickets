@@ -26,6 +26,7 @@ class Observer {
 	 *     redirect to the homepage of the event (front end single event view).
 	 *
 	 * @since 5.7.0
+	 * @since 5.31.3 Reads the redirect URL and access flag by key, and falls back to the home page when the URL is empty.
 	 *
 	 * @return void
 	 */
@@ -54,7 +55,7 @@ class Observer {
 		$security_code = (string) esc_attr( tribe_get_request_var( 'security_code' ) );
 
 		// See if the user had access or not to the checkin process.
-		[ $url, $user_had_access ] = $this->authorized_check_in( $event_id, $ticket_id, $security_code );
+		[ 'url' => $url, 'user_had_access' => $user_had_access ] = $this->authorized_check_in( $event_id, $ticket_id, $security_code );
 
 		/**
 		 * Filters the redirect URL if the user can access the QR checkin
@@ -77,6 +78,9 @@ class Observer {
 		 * @param bool   $user_had_access Whether the logged-in user has permission to perform check ins.
 		 */
 		$url = apply_filters( 'tec_tickets_qr_observer_handle_checkin_redirect', $url, $event_id, $ticket_id, $user_had_access );
+
+		// A deleted event has no permalink, and wp_redirect() ignores an empty URL before the exit below.
+		$url = $url ?: home_url();
 
 		// The URL is filterable and may be external, so wp_safe_redirect() would break extensions.
 		// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect

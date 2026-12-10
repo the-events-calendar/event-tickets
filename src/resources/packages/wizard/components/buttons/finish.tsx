@@ -7,7 +7,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { MODAL_STORE_KEY, SETTINGS_STORE_KEY } from '../../data';
 import { API_ENDPOINT } from '../../data/settings/constants';
 
-const FinishButton = () => {
+const FinishButton = ( { tabIndex }: { tabIndex: number } ) => {
 	const closeModal = useDispatch( MODAL_STORE_KEY ).closeModal;
 	const completeTab = useDispatch( SETTINGS_STORE_KEY ).completeTab;
 
@@ -21,7 +21,7 @@ const FinishButton = () => {
 	useEffect( () => {
 		const handleFinishWizard = async () => {
 			// Mark the last tab as completed
-			completeTab( 3 );
+			completeTab( tabIndex );
 
 			// Add the wpnonce to the apiFetch middleware so we don't have to mess with it.
 			apiFetch.use( apiFetch.createNonceMiddleware( wpNonce ) );
