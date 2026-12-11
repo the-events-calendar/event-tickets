@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Event Tickets 5.31.2.1\n"
+"Project-Id-Version: Event Tickets 5.31.3\n"
 "Report-Msgid-Bugs-To: https://evnt.is/191x\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T21:09:42+00:00\n"
+"POT-Creation-Date: 2026-12-11T19:57:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: event-tickets\n"
@@ -2527,7 +2527,7 @@ msgid "You will have to confirm that the payments methods you have selected to s
 msgstr ""
 
 #: src/admin-views/settings/tickets-commerce/stripe/modal/signup-complete/content.php:35
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:529
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:534
 msgid "Webhooks"
 msgstr ""
 
@@ -8989,6 +8989,16 @@ msgstr ""
 msgid "There was an issue processing your payment with your payment method. Please try again."
 msgstr ""
 
+#: src/Tickets/Commerce/Gateways/Stripe/Key_Storage/Unreadable_Notice.php:84
+msgid "Event Tickets cannot read the saved Stripe connection, so Stripe payments are paused. This happens when the security keys in wp-config.php change after Stripe was connected."
+msgstr ""
+
+#. Translators: %1$s is the opening link tag to the Stripe settings, %2$s is the closing link tag.
+#: src/Tickets/Commerce/Gateways/Stripe/Key_Storage/Unreadable_Notice.php:86
+#, php-format
+msgid "To take payments again, open the %1$sStripe settings%2$s and connect Stripe again."
+msgstr ""
+
 #. Translators: %s is the html-formatted response from Stripe servers containing the error messages.
 #: src/Tickets/Commerce/Gateways/Stripe/Payment_Intent.php:122
 #, php-format
@@ -9144,7 +9154,7 @@ msgid "Klarna"
 msgstr ""
 
 #: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:159
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:517
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:522
 msgid "Webhooks not validated yet."
 msgstr ""
 
@@ -9155,8 +9165,8 @@ msgstr ""
 #: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:188
 #: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:201
 #: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:249
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:477
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:519
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:482
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:524
 msgid "Webhooks were properly validated for sales."
 msgstr ""
 
@@ -9172,19 +9182,19 @@ msgstr ""
 msgid "This key has not been used in the latest events received. If you are setting up a new key, this status will be properly updated as soon as a new event is received."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:466
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:471
 msgid "The signing key appears to be invalid. Please check your webhook configuration in the Stripe Dashboard."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:537
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:542
 msgid "Webhooks URL"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:548
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:553
 msgid "Signing Secret"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:556
+#: src/Tickets/Commerce/Gateways/Stripe/Webhooks.php:561
 msgid "Validating signing key with Stripe, please wait. This can take up to one minute."
 msgstr ""
 

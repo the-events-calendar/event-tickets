@@ -3,6 +3,8 @@
 namespace TEC\Tickets\Commerce\Gateways\Stripe;
 
 use TEC\Tickets\Commerce\Gateways\Contracts\Abstract_Merchant;
+use TEC\Tickets\Commerce\Gateways\Stripe\Key_Storage\Controller as Key_Storage_Controller;
+use TEC\Tickets\Commerce\Gateways\Stripe\Key_Storage\Storage;
 use Tribe__Utils__Array as Arr;
 
 /**
@@ -131,6 +133,8 @@ class Merchant extends Abstract_Merchant {
 	 * Returns the Stripe client secret stored for server-side transactions.
 	 *
 	 * @since 5.3.0
+	 * @since 5.31.3.1 Returns the stored client secret decrypted, or an empty string when it cannot be decrypted. Returns it as
+	 *            stored when the loaded common has no encryption class.
 	 *
 	 * @return string
 	 */
@@ -141,7 +145,11 @@ class Merchant extends Abstract_Merchant {
 			return '';
 		}
 
-		return $keys[ $this->get_mode() ]->access_token;
+		if ( ! tribe( Key_Storage_Controller::class )->is_active() ) {
+			return $keys[ $this->get_mode() ]->access_token;
+		}
+
+		return tribe( Storage::class )->decrypt_access_token( $keys[ $this->get_mode() ]->access_token, $this->get_mode() );
 	}
 
 	/**

@@ -1,5 +1,11 @@
 # Changelog
 
+### [5.31.3.1] 2026-12-11
+
+* Tweak - Added a shared helper that plugins use to store sensitive settings encrypted.
+* Tweak - Added the `TEC_ENCRYPTION_KEY` constant to set your own key for stored Stripe connection settings, and the `TEC_DISABLE_ENCRYPTION` constant to store them unencrypted.
+* Tweak - Improved how Stripe connection settings are saved.
+
 ### [5.31.3] 2026-12-10
 
 * Fix - Allowed the Move Attendees dialog to move RSVP attendees to another event's RSVP when the new RSVP system is active, listed only the events with a ticket or RSVP the selected attendees can move to, stopped RSVP attendees from being moved onto paid tickets or ticket attendees onto RSVPs, explained that RSVP guests and ticket holders selected together must be moved separately, and left spot counts unchanged when a Not Going RSVP attendee was moved.

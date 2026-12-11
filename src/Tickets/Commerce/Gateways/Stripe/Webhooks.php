@@ -419,6 +419,7 @@ class Webhooks extends Abstract_Webhooks {
 	 * and marks it as validated.
 	 *
 	 * @since 5.11.0
+	 * @since 5.31.3.1 Saves nothing when neither the webhook nor the known webhooks hold its signing secret.
 	 *
 	 * @param array $webhook The webhook being added.
 	 *
@@ -429,6 +430,10 @@ class Webhooks extends Abstract_Webhooks {
 
 		$signing_key = $webhook['secret'] ?? false;
 		$signing_key = $signing_key ? $signing_key : ( $known_webhooks[ $webhook['id'] ] ?? false );
+
+		if ( ! $signing_key ) {
+			return;
+		}
 
 		$known_webhooks[ $webhook['id'] ] = $signing_key;
 

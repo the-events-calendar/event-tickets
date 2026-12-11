@@ -17,6 +17,8 @@ class Provider extends \TEC\Common\Contracts\Service_Provider {
 
 	/**
 	 * @inheritDoc
+	 *
+	 * @since 5.31.3.1 Registers the encrypted storage of the Stripe credentials.
 	 */
 	public function register() {
 		$this->container->singleton( Gateway::class );
@@ -34,6 +36,8 @@ class Provider extends \TEC\Common\Contracts\Service_Provider {
 		$this->container->singleton( Account_Webhook::class );
 		$this->container->singleton( Charge_Webhook::class );
 		$this->container->singleton( Payment_Intent_Webhook::class );
+
+		$this->container->register( Key_Storage\Controller::class );
 
 		$this->register_hooks();
 		$this->register_assets();

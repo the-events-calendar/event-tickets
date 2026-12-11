@@ -2,7 +2,7 @@
 
 Contributors: theeventscalendar, stellarwp, nexcess, bordoni, deblynprado, dpantazis, filipecouto, jehromegriffiths1, jentheo, larodiel, leahkoerper, sdokus, vicskf
 Tags: tickets, event registration, RSVP, ticket sales, attendee management
-Stable tag: 5.31.3
+Stable tag: 5.31.3.1
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -205,6 +205,12 @@ Check out our extensive [knowledgebase](https://evnt.is/18wm) for articles on us
 
 
 == Changelog ==
+
+= [5.31.3.1] 2026-12-11 =
+
+* Tweak - Added a shared helper that plugins use to store sensitive settings encrypted.
+* Tweak - Added the `TEC_ENCRYPTION_KEY` constant to set your own key for stored Stripe connection settings, and the `TEC_DISABLE_ENCRYPTION` constant to store them unencrypted.
+* Tweak - Improved how Stripe connection settings are saved.
 
 = [5.31.3] 2026-12-10 =
 
