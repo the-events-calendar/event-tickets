@@ -10,7 +10,6 @@
 namespace TEC\Tickets\Commerce;
 
 use WP_Post;
-use WP_Error;
 use TEC\Tickets\Commerce;
 use Tribe__Utils__Array as Arr;
 use TEC\Tickets\Commerce\Communication\Email as Email_Communication;
@@ -772,11 +771,13 @@ class Module extends \Tribe__Tickets__Tickets {
 	 * Create an attendee for the Commerce provider from a ticket.
 	 *
 	 * @since 5.1.0
+	 * @since 5.31.4 Returns the order's own attendee, or false when the order has none.
 	 *
 	 * @param \Tribe__Tickets__Ticket_Object|int $ticket        Ticket object or ID to create the attendee for.
 	 * @param array                              $attendee_data Attendee data to create from.
 	 *
-	 * @return WP_post|WP_Error|false The new post object or false if we can't resolve to a Ticket object. WP_Error if modifying status fails.
+	 * @return WP_Post|false The new post object, or false if we can't resolve to a Ticket object or the order has
+	 *                       no attendee.
 	 */
 	public function create_attendee( $ticket, $attendee_data ) {
 		// Get the ticket object from the ID.
@@ -823,17 +824,11 @@ class Module extends \Tribe__Tickets__Tickets {
 		 * @todo @backend when an order is moved into completed they need to update to pending first.
 		 *       likely we should have this be developed by implementing a dependent status.
 		 */
-		$updated = tribe( Order::class )->modify_status( $order->ID, 'pending' );
-		if ( is_wp_error( $updated ) ) {
-			return $updated;
+		if ( tribe( Order::class )->modify_status( $order->ID, 'pending' ) ) {
+			tribe( Order::class )->modify_status( $order->ID, 'completed' );
 		}
 
-		$updated = tribe( Order::class )->modify_status( $order->ID, 'completed' );
-		if ( is_wp_error( $updated ) ) {
-			return $updated;
-		}
-
-		return tec_tc_attendees()->by( 'order_id', $order->ID )->first();
+		return tec_tc_attendees()->by( 'post_parent', $order->ID )->first() ?: false;
 	}
 
 	/**

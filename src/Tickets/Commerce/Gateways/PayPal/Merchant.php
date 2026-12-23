@@ -173,6 +173,18 @@ class Merchant extends Abstract_Merchant {
 	protected $account_country;
 
 	/**
+	 * The PayPal merchant ID that WhoDat reported as not connected during this request.
+	 *
+	 * Keeps every is_connected() call of one page load on the same answer, so the settings tab and the
+	 * notices rendered with it cannot disagree when a repeated seller status request answers differently.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var string|null
+	 */
+	protected $not_connected_merchant_id;
+
+	/**
 	 * Fetches the current signup hash.
 	 *
 	 * @since 5.1.9
@@ -546,11 +558,14 @@ class Merchant extends Abstract_Merchant {
 	 * Setup properties from array.
 	 *
 	 * @since 5.1.9
+	 * @since 5.31.4 Forgot the seller status answer held for the previous merchant data.
 	 *
 	 * @param array   $data       Which values need to be saved.
 	 * @param boolean $needs_save Determines if the proprieties saved need to save to the DB.
 	 */
 	protected function setup_properties( array $data, $needs_save = true ) {
+		$this->not_connected_merchant_id = null;
+
 		if ( array_key_exists( 'signup_hash', $data ) ) {
 			$this->set_signup_hash( $data['signup_hash'], $needs_save );
 		}
@@ -823,6 +838,10 @@ class Merchant extends Abstract_Merchant {
 	 * Determines if the Merchant is connected.
 	 *
 	 * @since 5.2.0
+	 * @since 5.31.4 Required the seller's client ID and secret.
+	 * @since 5.31.4 Kept a not connected answer from WhoDat for the rest of the request.
+	 *
+	 * @param bool $recheck Whether to ask WhoDat again instead of trusting the stored flag.
 	 *
 	 * @return bool
 	 */
@@ -833,14 +852,28 @@ class Merchant extends Abstract_Merchant {
 			return false;
 		}
 
+		/*
+		 * Without credentials no access token can be issued and checkout cannot load. An account saved that
+		 * way by an earlier failed on-boarding must show the connect button again.
+		 */
+		if ( ! $this->get_client_id() || ! $this->get_client_secret() ) {
+			return false;
+		}
+
 		if ( ! $recheck && true === $this->get_account_is_connected() ) {
 			return true;
+		}
+
+		if ( ! $recheck && $saved_merchant_id === $this->not_connected_merchant_id ) {
+			return false;
 		}
 
 		$seller_status = tribe( WhoDat::class )->get_seller_status( $saved_merchant_id );
 		$product_names = wp_list_pluck( Arr::get( $seller_status, [ 'products' ] ), 'name' );
 
 		$is_connected = count( array_intersect( $product_names, [ 'EXPRESS_CHECKOUT', 'PPCP_CUSTOM', 'PPCP_STANDARD' ] ) ) >= 1;
+
+		$this->not_connected_merchant_id = $is_connected ? null : $saved_merchant_id;
 
 		if ( $is_connected ) {
 			$this->set_account_is_connected( true );

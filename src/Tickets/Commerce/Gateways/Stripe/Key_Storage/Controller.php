@@ -13,13 +13,16 @@ namespace TEC\Tickets\Commerce\Gateways\Stripe\Key_Storage;
 
 use TEC\Common\Contracts\Provider\Controller as Controller_Contract;
 use TEC\Common\Encryption\Encryption;
-use TEC\Tickets\Commerce\Gateways\Stripe\Merchant;
-use Tribe__Main as Tribe_Main;
+use TEC\Common\Encryption\Secrets\Registry;
 
 /**
- * Hooks the encryption of the Stripe credentials into every save and read of the options that hold them.
+ * Declares the Stripe credentials to the secret registry of common, which keeps them encrypted.
+ *
+ * When the loaded common has the encryption class but no registry, it decrypts on read the credentials an earlier
+ * version encrypted instead, so they are never sent to Stripe encrypted.
  *
  * @since 5.31.3.1
+ * @since 5.31.4 Declares the credentials to the secret registry of common.
  */
 final class Controller extends Controller_Contract {
 	/**
@@ -38,6 +41,7 @@ final class Controller extends Controller_Contract {
 	 * Registers the controller.
 	 *
 	 * @since 5.31.3.1
+	 * @since 5.31.4 Declares the credentials to the secret registry, or only decrypts them on read without one.
 	 *
 	 * @return void
 	 */
@@ -45,36 +49,33 @@ final class Controller extends Controller_Contract {
 		$this->container->singleton( Storage::class );
 		$this->container->singleton( Unreadable_Notice::class );
 
-		add_filter( $this->get_signup_data_hook(), $this->container->callback( Storage::class, 'encrypt_signup_data' ) );
-		add_filter( 'pre_update_option_' . Tribe_Main::OPTIONNAME, $this->container->callback( Storage::class, 'encrypt_settings' ), 10, 2 );
-		add_filter( 'tribe_get_single_option', $this->container->callback( Storage::class, 'decrypt_setting' ), 10, 3 );
-		add_action( 'admin_init', $this->container->callback( Storage::class, 'encrypt_stored_values' ) );
 		add_action( 'admin_init', $this->container->callback( Unreadable_Notice::class, 'register' ) );
+
+		if ( ! class_exists( Registry::class ) ) {
+			add_filter( 'tribe_get_single_option', $this->container->callback( Storage::class, 'decrypt_setting' ), 10, 3 );
+
+			return;
+		}
+
+		$this->container->get( Storage::class )->declare_secrets( $this->container->get( Registry::class ) );
 	}
 
 	/**
 	 * Unregisters the controller.
 	 *
 	 * @since 5.31.3.1
+	 * @since 5.31.4 Removes the declarations of the credentials from the secret registry.
 	 *
 	 * @return void
 	 */
 	public function unregister(): void {
-		remove_filter( $this->get_signup_data_hook(), $this->container->callback( Storage::class, 'encrypt_signup_data' ) );
-		remove_filter( 'pre_update_option_' . Tribe_Main::OPTIONNAME, $this->container->callback( Storage::class, 'encrypt_settings' ), 10 );
 		remove_filter( 'tribe_get_single_option', $this->container->callback( Storage::class, 'decrypt_setting' ), 10 );
-		remove_action( 'admin_init', $this->container->callback( Storage::class, 'encrypt_stored_values' ) );
 		remove_action( 'admin_init', $this->container->callback( Unreadable_Notice::class, 'register' ) );
-	}
 
-	/**
-	 * Returns the hook WordPress runs before it stores the Stripe signup data.
-	 *
-	 * @since 5.31.3.1
-	 *
-	 * @return string
-	 */
-	private function get_signup_data_hook(): string {
-		return 'pre_update_option_' . $this->container->get( Merchant::class )->get_signup_data_key();
+		if ( ! class_exists( Registry::class ) ) {
+			return;
+		}
+
+		$this->container->get( Storage::class )->remove_secrets( $this->container->get( Registry::class ) );
 	}
 }

@@ -138,6 +138,7 @@ class Assets extends \TEC\Common\Contracts\Service_Provider {
 					'data' => static function () {
 						return [
 							'onboardNonce'          => wp_create_nonce( 'tec-tc-on-boarded' ),
+							'restNonce'             => wp_create_nonce( 'wp_rest' ),
 							'refreshConnectNonce'   => wp_create_nonce( 'tec-tickets-commerce-gateway-paypal-refresh-connect-url' ),
 							'onboardingEndpointUrl' => tribe( On_Boarding_Endpoint::class )->get_route_url(),
 						];

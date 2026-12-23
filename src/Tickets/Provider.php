@@ -41,6 +41,7 @@ class Provider extends Service_Provider {
 	 * @since 5.6.4   Use `register_on_action` method to register custom table providers.
 	 * @since 5.5.0
 	 * @since 5.1.6
+	 * @since 5.31.4     Declare the PayPal credentials to the secret registry before Tickets Commerce loads.
 	 */
 	public function register() {
 		if ( $this->has_registered ) {
@@ -61,6 +62,20 @@ class Provider extends Service_Provider {
 
 		// Loads the QR code controller.
 		$this->container->register_on_action( 'tec_qr_code_loaded', QR\Controller::class );
+
+		/*
+		 * Keeps the PayPal credentials encrypted, with Tickets Commerce on or off. They are declared before Tickets
+		 * Commerce builds the PayPal merchant and before the legacy PayPal gateway reads its token, so neither reads
+		 * ciphertext.
+		 */
+		$this->container->register( Commerce\Gateways\PayPal\Key_Storage\Controller::class );
+		$this->container->register( Legacy_PayPal\Key_Storage\Controller::class );
+
+		// Keeps the API key of the Event Tickets Plus app encrypted, whether or not the QR code can be used.
+		$this->container->register( QR\Key_Storage\Controller::class );
+
+		// Declares the Square secrets whether or not Tickets Commerce is on, so a site that switched it off keeps them encrypted.
+		$this->container->register( Commerce\Gateways\Square\Key_Storage\Controller::class );
 
 		// Loads all of tickets commerce.
 		$this->container->register( Commerce\Provider::class );

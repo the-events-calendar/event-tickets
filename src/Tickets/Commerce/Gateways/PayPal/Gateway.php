@@ -75,6 +75,9 @@ class Gateway extends Abstract_Gateway {
 
 	/**
 	 * @inheritDoc
+	 *
+	 * @since 5.31.4 Added the notice for seller credentials that could not be fetched.
+	 * @since 5.31.4 Chose the failed connect notice's text when it renders.
 	 */
 	public function get_admin_notices() {
 		$notices = [
@@ -82,6 +85,12 @@ class Gateway extends Abstract_Gateway {
 				'slug'    => 'tc-paypal-signup-complete',
 				'content' => __( 'PayPal is now connected.', 'event-tickets' ),
 				'type'    => 'info',
+			],
+			[
+				// A callable: the text depends on the connection check of the page that renders it.
+				'slug'    => 'tc-paypal-seller-credentials-failed',
+				'content' => [ self::class, 'get_connect_failed_notice' ],
+				'type'    => 'error',
 			],
 			[
 				'slug'    => 'tc-paypal-disconnect-failed',
@@ -131,6 +140,25 @@ class Gateway extends Abstract_Gateway {
 		];
 
 		return $notices;
+	}
+
+	/**
+	 * Returns the text of the notice shown when connecting PayPal failed.
+	 *
+	 * Chosen when the notice renders, by the same connection check the PayPal settings tab makes on that page
+	 * load: a merchant stored before the attempt can still be connected, and then the tab offers no way to
+	 * connect again.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return string
+	 */
+	public static function get_connect_failed_notice(): string {
+		if ( tribe( Merchant::class )->is_connected() ) {
+			return __( 'The new PayPal connection could not be completed. The PayPal account already connected is still in use.', 'event-tickets' );
+		}
+
+		return __( 'PayPal could not be connected because your account credentials could not be retrieved from PayPal. Please try connecting again.', 'event-tickets' );
 	}
 
 	/**

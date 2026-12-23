@@ -3,6 +3,7 @@
  * Attendees table template.
  *
  * @since 5.5.9
+ * @since 5.31.4 Prints a notice when a bulk check-in, or its undo, left selected attendees unchanged.
  *
  * @var \Tribe__Template          $this      Current template object.
  * @var int                       $event_id  The event/post/page id.
@@ -10,6 +11,7 @@
  */
 
 $attendees->attendees_table->prepare_items();
+$attendees->attendees_table->print_unchanged_attendees_notice();
 
 $form_classes = [
 	'topics-filter',

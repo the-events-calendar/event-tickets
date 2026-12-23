@@ -56,6 +56,7 @@ class WhoDat extends Abstract_WhoDat {
 	 * Creates a new account link for the client and redirects the user to setup the account details.
 	 *
 	 * @since 5.24.0
+	 * @since 5.31.4 Logged a reply without the authorize URL by its keys and error only.
 	 *
 	 * @param bool $is_wizard Whether this is in the wizard context.
 	 *
@@ -89,7 +90,7 @@ class WhoDat extends Abstract_WhoDat {
 				'Failed to retrieve Square OAuth authorize URL',
 				[
 					'source'   => 'tickets-commerce',
-					'response' => $connection_response,
+					'response' => $this->describe_reply( $connection_response ),
 				]
 			);
 
@@ -298,6 +299,7 @@ class WhoDat extends Abstract_WhoDat {
 	 * Register a webhook endpoint with WhoDat.
 	 *
 	 * @since 5.24.0
+	 * @since 5.31.4 Logged a refused registration by the reply's keys and error only, without the merchant ID.
 	 *
 	 * @param string $endpoint_url The webhook endpoint URL.
 	 * @param string $merchant_id  The merchant ID.
@@ -321,7 +323,7 @@ class WhoDat extends Abstract_WhoDat {
 				'Failed to register Square webhook',
 				[
 					'source' => 'tickets-commerce',
-					'error'  => $response,
+					'error'  => $this->describe_reply( $response, $merchant_id ),
 				]
 			);
 
@@ -335,6 +337,7 @@ class WhoDat extends Abstract_WhoDat {
 	 * Get required OAuth scopes for the Square integration.
 	 *
 	 * @since 5.24.0
+	 * @since 5.31.4 Logged a reply without scopes by its keys and error only.
 	 *
 	 * @param bool $include_descriptions Whether to include detailed descriptions for each scope.
 	 *
@@ -354,7 +357,7 @@ class WhoDat extends Abstract_WhoDat {
 				'Failed to retrieve Square OAuth scopes',
 				[
 					'source'   => 'tickets-commerce',
-					'response' => $response,
+					'response' => $this->describe_reply( $response ),
 				]
 			);
 
@@ -468,6 +471,44 @@ class WhoDat extends Abstract_WhoDat {
 		return [
 			'access_token' => $merchant->get_access_token(),
 			'mode'         => $merchant->get_mode(),
+		];
+	}
+
+	/**
+	 * Describes a WhoDat reply for the log by its shape and error, without its values.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param mixed  $reply       The decoded WhoDat reply.
+	 * @param string $merchant_id The merchant ID the request was about, when the caller has it.
+	 *
+	 * @return array{keys: array<int|string>, error: string} The reply's top-level keys and its error, without query strings or merchant IDs.
+	 */
+	private function describe_reply( $reply, string $merchant_id = '' ): array {
+		if ( ! is_array( $reply ) ) {
+			return [
+				'keys'  => [],
+				'error' => '',
+			];
+		}
+
+		$error = $reply['error'] ?? '';
+		if ( is_array( $error ) ) {
+			$error = $error['message'] ?? '';
+		}
+
+		$error = is_string( $error ) ? preg_replace( '/\?\S+/', '', $error ) : '';
+
+		$merchant_ids = array_filter( [ $merchant_id, tribe( Merchant::class )->get_merchant_id() ] );
+		if ( $merchant_ids ) {
+			$error = str_replace( $merchant_ids, '[merchant]', $error );
+		}
+
+		$max_logged_error_length = 200;
+
+		return [
+			'keys'  => array_keys( $reply ),
+			'error' => tribe_substr( sanitize_text_field( $error ), 0, $max_logged_error_length ),
 		];
 	}
 }

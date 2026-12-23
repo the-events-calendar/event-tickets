@@ -71,6 +71,8 @@ class Tribe__Tickets__Admin__Move_Ticket_Types extends Tribe__Tickets__Admin__Mo
 	 *
 	 *     [ 'slug' => 'name', ... ]
 	 *
+	 * @since 5.31.4 Leaves out post types that are no longer registered.
+	 *
 	 * @return array
 	 */
 	protected function get_post_types_list() {
@@ -78,6 +80,11 @@ class Tribe__Tickets__Admin__Move_Ticket_Types extends Tribe__Tickets__Admin__Mo
 
 		foreach ( Tribe__Tickets__Main::instance()->post_types() as $type ) {
 			$pto = get_post_type_object( $type );
+
+			if ( ! $pto ) {
+				continue;
+			}
+
 			$types_list[ $type ] = $pto->label;
 		}
 

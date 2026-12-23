@@ -4,6 +4,7 @@ namespace TEC\Tickets\Commerce\Gateways\Contracts;
 
 use Tribe__Utils__Array as Arr;
 use InvalidArgumentException;
+use WP_Error;
 
 /**
  * Abstract Requests Contract.
@@ -117,6 +118,8 @@ abstract class Abstract_Requests implements Requests_Interface {
 
 	/**
 	 * @inheritDoc
+	 *
+	 * @since 5.31.4 Returned a reply that is not a JSON object as a gateway error, without the request arguments or the raw response.
 	 */
 	public static function request( $method, $url, array $query_args = [], array $request_arguments = [], $raw = false, $retries = 0 ) {
 		$method = strtoupper( $method );
@@ -191,21 +194,30 @@ abstract class Abstract_Requests implements Requests_Interface {
 		 */
 		$response_body = wp_remote_retrieve_body( $response );
 		$response_body = @json_decode( $response_body, true );
-		if ( empty( $response_body ) ) {
+
+		$is_empty_or_not_json = [] === $response_body || JSON_ERROR_NONE !== json_last_error();
+		if ( $is_empty_or_not_json ) {
 			return $response;
 		}
 
 		if ( ! is_array( $response_body ) ) {
-			tribe( 'logger' )->log_error( sprintf( '[%s] Unexpected Gateway %s response', $url, $method ), 'tickets-commerce' );
+			tribe( 'logger' )->log_error(
+				sprintf(
+					'[%s] Unexpected %s gateway %s response (%s)',
+					$url,
+					static::$gateway::get_key(),
+					$method,
+					wp_remote_retrieve_response_code( $response )
+				),
+				'tickets-commerce'
+			);
 
-			return new \WP_Error( 'tec-tickets-commerce-gateway-client-unexpected', null, [
-				'method'            => $method,
-				'url'               => $url,
-				'query_args'        => $query_args,
-				'request_arguments' => $request_arguments,
-				'response'          => $response,
-				'gateway'           => static::$gateway::$key,
-			] );
+			$error_without_request_arguments = new WP_Error(
+				'tec-tickets-commerce-gateway-client-unexpected',
+				__( 'The payment gateway sent a response that could not be read.', 'event-tickets' )
+			);
+
+			return static::prepare_errors_to_display( $error_without_request_arguments );
 		}
 
 		return $response_body;
@@ -224,7 +236,7 @@ abstract class Abstract_Requests implements Requests_Interface {
 			$body = json_decode( $response['body'] );
 
 			if ( ! empty( $body->error ) ) {
-				return new \WP_Error( $response['response']['code'], $body->error->message, $body->error );
+				return new WP_Error( $response['response']['code'], $body->error->message, $body->error );
 			}
 		}
 
@@ -234,7 +246,7 @@ abstract class Abstract_Requests implements Requests_Interface {
 	/**
 	 * @inheritDoc
 	 */
-	public static function prepare_errors_to_display( \WP_Error $errors ) {
+	public static function prepare_errors_to_display( WP_Error $errors ) {
 		$error = $errors->get_error_data();
 
 		if ( ! $error ) {

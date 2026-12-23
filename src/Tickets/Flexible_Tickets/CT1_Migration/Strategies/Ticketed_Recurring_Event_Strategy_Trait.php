@@ -9,6 +9,7 @@
 
 namespace TEC\Tickets\Flexible_Tickets\CT1_Migration\Strategies;
 
+use TEC\Events\Custom_Tables\V1\Migration\Expected_Migration_Exception;
 use TEC\Events\Custom_Tables\V1\Migration\Migration_Exception;
 use TEC\Events\Custom_Tables\V1\Migration\Reports\Event_Report;
 use TEC\Events\Custom_Tables\V1\Migration\String_Dictionary;
@@ -217,10 +218,11 @@ trait Ticketed_Recurring_Event_Strategy_Trait {
 	 * Applies the strategy to the given Event and updates the Event_Report.
 	 *
 	 * @since 5.8.0
+	 * @since 5.31.4 A missing Series throws an `Expected_Migration_Exception` that carries the whole report message.
 	 *
 	 * @param Event_Report $event_report The Event_Report to update.
 	 *
-	 * @throws Migration_Exception If the Series is not found.
+	 * @throws Expected_Migration_Exception If the Series is not found.
 	 */
 	public function apply( Event_Report $event_report ): Event_Report {
 		// Backup the Ticket Provider to restore it after the original migration strategy is applied: it might change it.
@@ -242,10 +244,12 @@ trait Ticketed_Recurring_Event_Strategy_Trait {
 		$series = tec_series()->where( 'event_post_id', $this->post_id )->first_id();
 
 		if ( $series === null ) {
-			throw new Migration_Exception( sprintf(
-				$strings->get( 'migration-failure-series-not-found' ),
-				$this->get_event_link_markup( $this->post_id )
-			) );
+			throw new Expected_Migration_Exception(
+				sprintf(
+					$strings->get( 'migration-failure-series-not-found' ),
+					$this->get_event_link_markup( $this->post_id )
+				)
+			);
 		}
 
 		$this->ensure_series_ticketable();

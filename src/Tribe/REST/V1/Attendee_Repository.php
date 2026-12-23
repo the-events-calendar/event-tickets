@@ -117,6 +117,7 @@ class Tribe__Tickets__REST__V1__Attendee_Repository
 	 * attendees are returned.
 	 *
 	 * @since 4.8
+	 * @since 5.31.4 Excluded attendees of orders in a non-public status for requests without manage access.
 	 *
 	 * @param mixed $primary_key The attendee ID.
 	 *
@@ -144,6 +145,7 @@ class Tribe__Tickets__REST__V1__Attendee_Repository
 		$this->decorated->by( 'optout', 'no' );
 		$this->decorated->by( 'post_status', 'publish' );
 		$this->decorated->by( 'rsvp_status__or_none', 'yes' );
+		$this->decorated->by( 'order_status', 'public' );
 
 		$cap_query = $this->decorated->get_query();
 		$cap_query->set( 'fields', 'ids' );

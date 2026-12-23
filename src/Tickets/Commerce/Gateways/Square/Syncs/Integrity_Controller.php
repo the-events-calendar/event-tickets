@@ -403,6 +403,7 @@ class Integrity_Controller extends Controller_Contract {
 	 * Check the items.
 	 *
 	 * @since 5.24.0
+	 * @since 5.31.4 Logged a reply without objects by its response code.
 	 *
 	 * @param array $to_be_checked The items to check.
 	 *
@@ -447,13 +448,14 @@ class Integrity_Controller extends Controller_Contract {
 		Commerce_Settings::delete( self::OPTION_INTEGRITY_CHECK_ITEMS );
 
 		if ( empty( $response['objects'] ) ) {
-			// Weird.... Lets throw error.
-			do_action(
-				'tribe_log',
-				'error',
-				'No objects found for data integrity check',
-				$response
-			);
+			$context = [];
+
+			$response_code = wp_remote_retrieve_response_code( $response );
+			if ( $response_code ) {
+				$context['response_code'] = $response_code;
+			}
+
+			do_action( 'tribe_log', 'error', 'No objects found for data integrity check', $context );
 			return;
 		}
 

@@ -351,13 +351,21 @@ class Tribe__Tickets__Admin__Move_Tickets {
 	 *
 	 *     [ 'slug' => 'name', ... ]
 	 *
+	 * @since 5.31.4 Leaves out post types that are no longer registered.
+	 *
 	 * @return array
 	 */
 	protected function get_post_types_list() {
 		$types_list = array( 'all' => __( 'All supported types', 'tribe-tickets' ) );
 
 		foreach ( Tribe__Tickets__Main::instance()->post_types() as $type ) {
-			$pto                 = get_post_type_object( $type );
+			$pto = get_post_type_object( $type );
+
+			// The setting keeps post types whose plugin was deactivated, such as Series without Events Calendar Pro.
+			if ( ! $pto ) {
+				continue;
+			}
+
 			$types_list[ $type ] = $pto->label;
 		}
 

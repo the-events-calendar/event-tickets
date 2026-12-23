@@ -11,6 +11,7 @@ namespace TEC\Tickets\Commerce\Gateways\Square;
 
 use TEC\Common\Contracts\Provider\Controller as Controller_Contract;
 use TEC\Common\Contracts\Container;
+use TEC\Common\Encryption\Secrets\Registry;
 use TEC\Tickets\Commerce\Gateways\Square\Token\Refresh_Status;
 use TEC\Tickets\Commerce\Settings as Commerce_Settings;
 
@@ -84,6 +85,15 @@ class Notices_Controller extends Controller_Contract {
 	 * @var string
 	 */
 	public const TOKEN_REFRESH_FAILING_NOTICE_SLUG = 'tec-tickets-commerce-square-token-refresh-failing-notice';
+
+	/**
+	 * Unreadable credentials notice slug.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var string
+	 */
+	public const UNREADABLE_CREDENTIALS_NOTICE_SLUG = 'tec-tickets-commerce-square-unreadable-credentials-notice';
 
 	/**
 	 * How many consecutive refresh failures the notice waits for.
@@ -237,6 +247,20 @@ class Notices_Controller extends Controller_Contract {
 			],
 			[ $this, 'should_display_token_refresh_failing_notice' ]
 		);
+
+		// Without the secret registry, in an older common, no value is stored encrypted, so none can be unreadable.
+		if ( class_exists( Registry::class ) ) {
+			tribe_notice(
+				self::UNREADABLE_CREDENTIALS_NOTICE_SLUG,
+				[ $this, 'render_unreadable_credentials_notice' ],
+				[
+					'type'     => 'error',
+					'dismiss'  => false,
+					'priority' => 10,
+				],
+				[ $this, 'should_display_unreadable_credentials_notice' ]
+			);
+		}
 	}
 
 	/**
@@ -255,6 +279,7 @@ class Notices_Controller extends Controller_Contract {
 			self::REMOTELY_DISCONNECTED_NOTICE_SLUG,
 			self::TOKEN_INVALID_NOTICE_SLUG,
 			self::TOKEN_REFRESH_FAILING_NOTICE_SLUG,
+			self::UNREADABLE_CREDENTIALS_NOTICE_SLUG,
 		] as $slug ) {
 			tec_remove_notice( $slug );
 		}
@@ -567,6 +592,25 @@ class Notices_Controller extends Controller_Contract {
 	}
 
 	/**
+	 * Determines if the unreadable credentials notice should be displayed.
+	 *
+	 * Like the rejected token notice, it checks neither is_active() nor is_enabled(): unreadable credentials are
+	 * what make the gateway inactive.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return bool
+	 */
+	public function should_display_unreadable_credentials_notice(): bool {
+		if ( ! is_admin() || ! current_user_can( 'manage_options' ) || ! class_exists( Registry::class ) ) {
+			return false;
+		}
+
+		// Only the active mode's token: the other mode's data is not used for selling.
+		return tribe( Registry::class )->is_unreadable( $this->merchant->get_signup_data_key(), 'access_token' );
+	}
+
+	/**
 	 * Render the token rejected notice.
 	 *
 	 * @since 5.29.5
@@ -578,6 +622,23 @@ class Notices_Controller extends Controller_Contract {
 			'<p><strong>%1$s</strong></p><p>%2$s</p><p><a href="%3$s" class="button button-primary">%4$s</a></p>',
 			esc_html__( 'Square connection expired', 'event-tickets' ),
 			esc_html__( 'Square would not renew the credentials for this site, so ticket sales through Square are paused. Reconnect your Square account to start selling again.', 'event-tickets' ),
+			esc_url( admin_url( 'admin.php?page=tec-tickets-settings&tab=square' ) ),
+			esc_html__( 'Reconnect Square', 'event-tickets' )
+		);
+	}
+
+	/**
+	 * Render the unreadable credentials notice.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return string
+	 */
+	public function render_unreadable_credentials_notice(): string {
+		return sprintf(
+			'<p><strong>%1$s</strong></p><p>%2$s</p><p><a href="%3$s" class="button button-primary">%4$s</a></p>',
+			esc_html__( 'Square connection cannot be read', 'event-tickets' ),
+			esc_html__( 'Event Tickets cannot read the saved Square connection, so ticket sales through Square are paused. This happens when the security keys in wp-config.php change after Square was connected. Reconnect your Square account to start selling again.', 'event-tickets' ),
 			esc_url( admin_url( 'admin.php?page=tec-tickets-settings&tab=square' ) ),
 			esc_html__( 'Reconnect Square', 'event-tickets' )
 		);

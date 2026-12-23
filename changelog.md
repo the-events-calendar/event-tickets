@@ -1,5 +1,45 @@
 # Changelog
 
+### [5.31.4] 2026-12-21
+
+* Deprecated - Deprecated the Stripe key storage methods encrypt_signup_data(), encrypt_settings() and encrypt_stored_values(), which the shared encrypted storage of Common replaces.
+* Fix - Kept Move Ticket from offering Series, a blank post type option and PHP warnings while Events Calendar Pro is deactivated.
+* Fix - Kept the stored Seating maps, layouts and seat types when a refresh from the Seating service fails part-way, and kept the seat types when layouts are refreshed, edited or deleted, so seated tickets no longer lose their capacity in between. [SMTNC-2449]
+* Fix - Let Series Pass holders be checked in to a date from that date's Attendees page, with the row's Check In button or the Check in bulk action, which did nothing before, and counted that date's check-ins in the page's Attendance Overview. Pointed a recurring event's own Attendees page, which has no date to check in to, to the date to check in for, and reported how many attendees a bulk check-in left unchanged.
+* Fix - Prevented the Tickets Commerce PayPal account from showing as connected when its API credentials could not be retrieved while connecting, which left checkout unavailable and Resync failing with no explanation; an error was shown instead, also when the PayPal referral data could not be retrieved, which had ended in a critical error, a failed connection left the account saved before it unchanged, accounts already saved without credentials were offered the Connect button again, and the credentials request was given more time to answer.
+* Fix - Prevented the time dropdowns in the block editor (event start and end times, recurrence times and ticket sale times) from crashing their block when the Gutenberg plugin is active, so a time or All Day can be picked from the list again.
+* Fix - Restored the link to "My Tickets" on event pages when RSVP v2 is on.
+* Fix - Stopped Promoter errors from being written to the debug log on every Tickets Commerce check-in, purchase and RSVP on sites without a Promoter license, and on every Tickets Commerce check-in on sites connected to Promoter.
+* Fix - Stopped Promoter's REST requests from crashing with a memory error when a plugin that logs outgoing requests, such as HTTP Requests Manager, checks the current user while the site asks the Promoter connector who the user is. [SMTNC-3082]
+* Fix - Stopped the tickets REST API from failing when a listed ticket's event was deleted.
+* Fix - Stopped Tickets Commerce from reporting an attendee as added by hand when its order could not be completed, such as when the ticket sold out, and from returning another order's attendee.
+* Security - Added a notice when the saved Seating connection cannot be read.
+* Security - Added additional permission checks to the background process that sets featured images on imported posts.
+* Security - Added additional protection to the sign-in Promoter uses to connect to the site.
+* Security - Checked the order status and the RSVP answer before showing attendees to users who cannot manage attendees, in the single attendee and ticket REST API routes and the attendee list. Props to Aniss Benstaali for reporting.
+* Security - Hardened the password checks of searches in the REST API archives.
+* Security - Hardened the PayPal account connection in Tickets Commerce.
+* Security - Hardened the permission checks for managing tickets in the ticket editor and the Tickets REST API.
+* Security - Hardened the redirect button of the Assigned Seating expired timer dialog.
+* Security - Hardened the storage of the Square connection and webhook secrets.
+* Security - Hardened the ticket updates sent to Promoter.
+* Security - Hardened the Tickets Commerce checkout and the Square, Stripe and PayPal payment connections in Tickets > Settings > Payments.
+* Security - Improved how license keys and the Seating connection are stored, and added a notice when saved license keys cannot be read.
+* Security - Improved the handling of Promoter connections and background processes.
+* Security - Improved the security of searches in the REST API archive of Tickets.
+* Security - Improved the security of the connection to Promoter.
+* Security - Stored the API key of the Event Tickets Plus app encrypted, and compared it in constant time.
+* Security - Stored the PayPal credentials encrypted.
+* Security - Stored the signing secrets of the Zapier, Power Automate and Promoter connections encrypted in the database once every installed plugin that bundles Common can read them.
+* Security - Strengthened the details of a ticketed recurring event whose Series could not be found in the report of the event data storage upgrade.
+* Security - Stripe payment secrets are no longer stored in plain text on Tickets Commerce orders. [SVUL-981]
+* Security - Tightened the checks the site runs before it accepts a Promoter sign-in. (CVE-2025-12127)
+* Tweak - Added filters: `tec_tickets_attendees_show_checkedin_totals`
+* Tweak - Added shared storage that keeps the credentials plugins declare encrypted in the database.
+* Tweak - Removed a duplicate sort of the attendees when sending the RSVP emails for an order.
+* Tweak - Stored the Stripe credentials through the shared encrypted storage of Common.
+* Language - 17 new strings added, 198 updated, 0 fuzzied, and 0 obsoleted.
+
 ### [5.31.3.1] 2026-12-11
 
 * Tweak - Added a shared helper that plugins use to store sensitive settings encrypted.

@@ -5,6 +5,16 @@ use Tribe\Tooltip\View as Tooltip_View;
 abstract class Tribe__Tickets__Abstract_Attendance_Totals {
 	protected $event_id = 0;
 	protected $relative_priority = 10;
+
+	/**
+	 * The context the event ID is filtered in, see `TEC\Tickets\Event::filter_event_id()`.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var string
+	 */
+	protected $event_id_context = 'default';
+
 	/**
 	 * The post ID of the event for which totals have been last calculated.
 	 *
@@ -32,6 +42,7 @@ abstract class Tribe__Tickets__Abstract_Attendance_Totals {
 	 *
 	 * @since 4.2.4
 	 * @since 5.8.2 Re-calculate totals when setting a new Event ID.
+	 * @since 5.31.4 Filter the event ID in the context of the totals class.
 	 *
 	 * @param int $event_id The event ID to set.
 	 *
@@ -44,7 +55,7 @@ abstract class Tribe__Tickets__Abstract_Attendance_Totals {
 			$this->event_id = filter_var( $_GET['event_id'], FILTER_VALIDATE_INT );
 		}
 
-		$this->event_id = Event::filter_event_id( $this->event_id );
+		$this->event_id = Event::filter_event_id( $this->event_id, $this->event_id_context );
 
 		$set = (bool) $this->event_id;
 

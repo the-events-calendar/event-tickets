@@ -920,6 +920,7 @@ class Tribe__Tickets__Metabox {
 	 * test if the nonce is correct and the current user has the correct permissions
 	 *
 	 * @since 4.6.2
+	 * @since 5.31.4 Checks `edit_event_tickets` for the post.
 	 *
 	 * @param WP_Post|int $post
 	 * @param array       $data
@@ -941,7 +942,8 @@ class Tribe__Tickets__Metabox {
 			return false;
 		}
 
-		return current_user_can( 'edit_event_tickets' )
+		// phpcs:ignore WordPress.WP.Capabilities.Unknown -- Custom cap; the post ID lets a user_has_cap filter scope it to one event.
+		return current_user_can( 'edit_event_tickets', $post->ID )
 				|| current_user_can( get_post_type_object( $post->post_type )->cap->edit_others_posts )
 				|| current_user_can( 'edit_post', $post->ID );
 	}

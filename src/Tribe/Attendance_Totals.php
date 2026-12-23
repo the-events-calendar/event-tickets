@@ -17,6 +17,18 @@ class Tribe__Tickets__Attendance_Totals extends Tribe__Tickets__Abstract_Attenda
 	protected $total_not_checked_in = 0;
 	protected $total_deleted = 0;
 
+	/**
+	 * The context the event ID is filtered in.
+	 *
+	 * These totals count the attendees the Attendees table lists, so they count them for the same event: on a
+	 * Recurring Event Occurrence page, the Occurrence, not the Recurring Event's own post.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var string
+	 */
+	protected $event_id_context = 'attendees-table';
+
 	protected function calculate_totals() {
 		$total_attendees = Tribe__Tickets__Tickets::get_event_attendees_count( $this->event_id );
 

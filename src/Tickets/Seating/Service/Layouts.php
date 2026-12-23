@@ -16,7 +16,6 @@ use TEC\Tickets\Seating\Logging;
 use TEC\Tickets\Seating\Meta;
 use TEC\Tickets\Seating\Tables\Layouts as Layouts_Table;
 use TEC\Tickets\Seating\Admin\Tabs\Layout_Card;
-use TEC\Tickets\Seating\Tables\Seat_Types as Seat_Types_Table;
 use Tribe__Tickets__Global_Stock as Global_Stock;
 use Tribe__Tickets__Main as Tickets;
 
@@ -172,6 +171,7 @@ class Layouts {
 	 * Updates the layouts from the service by updating the caches and custom tables.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Keeps the stored Layouts when fetching them fails, replaces them in one transaction once every page was fetched, and expires the Seat Types without emptying them.
 	 *
 	 * @param bool $force If true, the layouts will be updated even if they are up-to-date.
 	 *
@@ -263,6 +263,7 @@ class Layouts {
 	 * Invalidates all the caches and custom tables storing information about Layouts.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Expires the stored Seat Types without emptying them; their own update replaces them.
 	 *
 	 * @param boolean $truncate Whether to truncate the caches and custom tables storing information about Layouts.
 	 *
@@ -275,8 +276,7 @@ class Layouts {
 		$invalidated = true;
 
 		if ( $truncate ) {
-			$invalidated &= tribe( Layouts_Table::class )->empty_table() !== false &&
-							tribe( Seat_Types_Table::class )->empty_table() !== false;
+			$invalidated = tribe( Layouts_Table::class )->empty_table() !== false;
 		}
 
 		/**
@@ -316,6 +316,7 @@ class Layouts {
 	 * Deletes a layout from the service.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Expires the stored Layouts and Seat Types without emptying them; their next update replaces them.
 	 *
 	 * @param string $layout_id The ID of the layout to delete.
 	 * @param string $map_id    The Map ID of the layout to delete.
@@ -337,7 +338,7 @@ class Layouts {
 		$code     = wp_remote_retrieve_response_code( $response );
 
 		if ( ! is_wp_error( $response ) && 200 === $code ) {
-			self::invalidate_cache();
+			self::invalidate_cache( false );
 			Maps::invalidate_cache();
 			return true;
 		}
@@ -378,6 +379,7 @@ class Layouts {
 	 * Adds a new layout to the service.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Expires the stored Layouts and Seat Types without emptying them; their next update replaces them.
 	 *
 	 * @param string $map_id The ID of the map to add the layout to.
 	 *
@@ -414,7 +416,7 @@ class Layouts {
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
 		$layout_id = Arr::get( $body, [ 'data', 'items', 0, 'id' ] );
 
-		self::invalidate_cache();
+		self::invalidate_cache( false );
 		Maps::invalidate_cache();
 		return $layout_id;
 	}
@@ -441,6 +443,7 @@ class Layouts {
 	 * Duplicates a layout in the service.
 	 *
 	 * @since 5.17.0
+	 * @since 5.31.4 Expires the stored Layouts and Seat Types without emptying them; their next update replaces them.
 	 *
 	 * @param string $layout_id The ID of the layout to duplicate.
 	 *
@@ -477,7 +480,7 @@ class Layouts {
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
 		$layout_id = Arr::get( $body, [ 'data', 'items', 0, 'id' ] );
 
-		self::invalidate_cache();
+		self::invalidate_cache( false );
 		Maps::invalidate_cache();
 
 		return $layout_id;

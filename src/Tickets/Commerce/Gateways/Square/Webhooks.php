@@ -79,19 +79,21 @@ class Webhooks extends Abstract_Webhooks {
 	 * Option key for the secret of the registration WhoDat confirmed last.
 	 *
 	 * @since 5.31.3
+	 * @since 5.31.4 Made public, so the Square secret storage can declare it.
 	 *
 	 * @var string
 	 */
-	private const OPTION_CURRENT_WEBHOOK_SECRET = 'tec-tickets-commerce-square-webhook-current-secret';
+	public const OPTION_CURRENT_WEBHOOK_SECRET = 'tec-tickets-commerce-square-webhook-current-secret';
 
 	/**
 	 * Option key for the secret sent by registrations WhoDat has not confirmed yet.
 	 *
 	 * @since 5.31.3
+	 * @since 5.31.4 Made public, so the Square secret storage can declare it.
 	 *
 	 * @var string
 	 */
-	private const OPTION_PENDING_WEBHOOK_SECRET = 'tec-tickets-commerce-square-webhook-pending-secret';
+	public const OPTION_PENDING_WEBHOOK_SECRET = 'tec-tickets-commerce-square-webhook-pending-secret';
 
 	/**
 	 * How long a retired secret is still accepted, in seconds.

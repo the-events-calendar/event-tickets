@@ -32,6 +32,18 @@ class WhoDat extends Abstract_WhoDat {
 	protected const API_ENDPOINT = 'commerce/v1/paypal';
 
 	/**
+	 * Seconds the seller credentials request waits for WhoDat.
+	 *
+	 * The WordPress default of 5 seconds is too short for a slow WhoDat answer, and an account cannot connect
+	 * without these credentials. The request runs once, when the admin returns from the PayPal sign-up.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var int
+	 */
+	public const SELLER_CREDENTIALS_TIMEOUT = 15;
+
+	/**
 	 * Fetch the signup link from PayPal.
 	 *
 	 * @since 5.1.9
@@ -64,10 +76,11 @@ class WhoDat extends Abstract_WhoDat {
 	 * Fetch the seller referral Data from WhoDat/PayPal.
 	 *
 	 * @since 5.1.9
+	 * @since 5.31.4 Returned null unless WhoDat answered 200 with a JSON object.
 	 *
 	 * @param string $url Which URL WhoDat needs to request.
 	 *
-	 * @return array
+	 * @return array<string, mixed>|null The referral data, or null when the request failed.
 	 */
 	public function get_seller_referral_data( $url ) {
 		$query_args = [
@@ -75,7 +88,15 @@ class WhoDat extends Abstract_WhoDat {
 			'url'  => $url,
 		];
 
-		return $this->get( 'seller/referral-data', $query_args );
+		$response = $this->get_response( 'seller/referral-data', $query_args );
+
+		if ( null === $response || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+			return null;
+		}
+
+		$referral_data = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		return is_array( $referral_data ) ? $referral_data : null;
 	}
 
 	/**
@@ -113,6 +134,7 @@ class WhoDat extends Abstract_WhoDat {
 	 * Get seller rest API credentials
 	 *
 	 * @since 5.1.9
+	 * @since 5.31.4 Waited SELLER_CREDENTIALS_TIMEOUT seconds for the answer.
 	 *
 	 * @param string $access_token
 	 *
@@ -124,7 +146,7 @@ class WhoDat extends Abstract_WhoDat {
 			'access_token' => $access_token,
 		];
 
-		return $this->post( 'seller/credentials', $query_args );
+		return $this->post( 'seller/credentials', $query_args, [ 'timeout' => self::SELLER_CREDENTIALS_TIMEOUT ] );
 	}
 
 }

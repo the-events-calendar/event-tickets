@@ -8,6 +8,7 @@
 
 namespace TEC\Tickets\Commerce;
 
+use TEC\Tickets\Commerce\Attendee as Commerce_Attendee;
 use TEC\Tickets\RSVP\V2\Constants as RSVP_V2_Constants;
 use Tribe\Tickets\Promoter\Triggers\Contracts\Attendee_Model;
 use Tribe\Tickets\Promoter\Triggers\Models\Attendee;
@@ -111,11 +112,17 @@ class Promoter_Observer {
 	 * Responds to a checkin action.
 	 *
 	 * @since 5.3.2
+	 * @since 5.31.4 Ignore attendees that are not Tickets Commerce attendees.
 	 *
 	 * @param int       $attendee_id The ID of the attendee utilized.
 	 * @param bool|null $qr          Whether it's from a QR scan.
 	 */
 	public function checkin( $attendee_id, $qr ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+		// Legacy Tribe Commerce PayPal fires the same check-in action, and its own observer handles those attendees.
+		if ( Commerce_Attendee::POSTTYPE !== get_post_type( $attendee_id ) ) {
+			return;
+		}
+
 		$this->trigger( 'checkin', $attendee_id );
 	}
 

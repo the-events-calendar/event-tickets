@@ -222,6 +222,7 @@ class Items_Sync {
 	 * Process the batch.
 	 *
 	 * @since 5.24.0
+	 * @since 5.31.4 Logged a reply without objects by its response code.
 	 *
 	 * @param array $batch The batch.
 	 *
@@ -281,15 +282,14 @@ class Items_Sync {
 		}
 
 		if ( empty( $response['objects'] ) ) {
-			do_action(
-				'tribe_log',
-				'error',
-				'Square Sync',
-				[
-					'idempotency_key' => $idempotency_key,
-					'response'        => $response,
-				]
-			);
+			$context = [ 'idempotency_key' => $idempotency_key ];
+
+			$response_code = wp_remote_retrieve_response_code( $response );
+			if ( $response_code ) {
+				$context['response_code'] = $response_code;
+			}
+
+			do_action( 'tribe_log', 'error', 'Square Sync', $context );
 			return;
 		}
 

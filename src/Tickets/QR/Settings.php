@@ -2,7 +2,9 @@
 
 namespace TEC\Tickets\QR;
 
+use TEC\Common\Encryption\Secrets\Registry;
 use TEC\Common\QR\Controller as Common_Controller;
+use Tribe__Main as Tribe_Main;
 
 /**
  * Class Settings
@@ -12,6 +14,15 @@ use TEC\Common\QR\Controller as Common_Controller;
  * @package TEC\Tickets\QR
  */
 class Settings {
+
+	/**
+	 * The Tribe option key that holds the API key. It names the stored value, so it never changes.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var string
+	 */
+	public const API_KEY_OPTION_SLUG = 'tickets-plus-qr-options-api-key';
 
 	/**
 	 * The option key that will be used to store the value.
@@ -55,11 +66,12 @@ class Settings {
 	 * the methods related, like `$this->get_api_hash()`, avoids weird non-tested scenarios.
 	 *
 	 * @since 5.7.0
+	 * @since 5.31.4 Returns API_KEY_OPTION_SLUG.
 	 *
 	 * @return string
 	 */
 	protected static function get_api_key_option_slug(): string {
-		return static::$api_hash_option_key;
+		return self::API_KEY_OPTION_SLUG;
 	}
 
 	/**
@@ -137,19 +149,34 @@ class Settings {
 	/**
 	 * Get the API hash key, if none exists, generate one.
 	 *
+	 * A stored key that cannot be decrypted is not replaced: it reads as empty until it is refreshed.
+	 *
 	 * @since 5.7.0
+	 * @since 5.31.4 Does not generate a key when the stored one cannot be decrypted.
 	 *
 	 * @return string
 	 */
 	public function get_api_key(): string {
 		$api_key = tribe_get_option( static::get_api_key_option_slug(), '' );
 
-		if ( empty( $api_key ) ) {
+		if ( empty( $api_key ) && ! $this->is_api_key_unreadable() ) {
 			$api_key = $this->generate_api_key();
 			tribe_update_option( static::get_api_key_option_slug(), $api_key );
 		}
 
 		return (string) $api_key;
+	}
+
+	/**
+	 * Whether the stored API key is encrypted and cannot be decrypted, as after the WordPress security keys change.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return bool
+	 */
+	public function is_api_key_unreadable(): bool {
+		return class_exists( Registry::class )
+			&& tribe( Registry::class )->is_unreadable( Tribe_Main::OPTIONNAME, self::API_KEY_OPTION_SLUG );
 	}
 
 	/**

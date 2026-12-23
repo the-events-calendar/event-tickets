@@ -6,6 +6,7 @@ use TEC\Tickets\Commerce\Cart;
 use TEC\Tickets\Commerce\Gateways\PayPal\REST\Webhook_Endpoint;
 use TEC\Tickets\Commerce\Gateways\PayPal\Webhooks\Events;
 use Tribe__Utils__Array as Arr;
+use WP_Error;
 
 /**
  * Class Client
@@ -156,6 +157,7 @@ class Client {
 	 *
 	 * @since 5.1.10
 	 * @since 5.2.0 Included $retries param.
+	 * @since 5.31.4 Kept the request arguments and the raw response out of the unexpected-response error data.
 	 *
 	 * @param string $method
 	 * @param string $url
@@ -274,13 +276,13 @@ class Client {
 		if ( ! is_array( $response_body ) ) {
 			tribe( 'logger' )->log_error( sprintf( '[%s] Unexpected PayPal %s response', $url, $method ), 'tickets-commerce-paypal' );
 
-			return new \WP_Error( 'tec-tickets-commerce-gateway-paypal-client-unexpected', null, [
-				'method'            => $method,
-				'url'               => $url,
-				'query_args'        => $query_args,
-				'request_arguments' => $request_arguments,
-				'response'          => $response,
-			] );
+			$data_without_access_token = [
+				'method'        => $method,
+				'url'           => $url,
+				'response_code' => $response_code,
+			];
+
+			return new WP_Error( 'tec-tickets-commerce-gateway-paypal-client-unexpected', null, $data_without_access_token );
 		}
 
 		return $response_body;
@@ -745,6 +747,7 @@ class Client {
 	 *
 	 * @see   https://developer.paypal.com/docs/api/webhooks/v1/#webhooks_list
 	 * @since 5.1.10
+	 * @since 5.31.4 Returned an empty list for a request error.
 	 *
 	 * @return array[] The list of PayPal webhooks.
 	 */
@@ -762,7 +765,7 @@ class Client {
 		$url      = '/v1/notifications/webhooks';
 		$response = $this->get( $url, $query_args, $args );
 
-		if ( empty( $response['webhooks'] ) ) {
+		if ( is_wp_error( $response ) || empty( $response['webhooks'] ) ) {
 			return [];
 		}
 
@@ -775,6 +778,7 @@ class Client {
 	 *
 	 * @see   https://developer.paypal.com/docs/api/webhooks/v1/#webhooks_get
 	 * @since 5.1.10
+	 * @since 5.31.4 Returned null for a request error.
 	 *
 	 * @param string $webhook_id The webhook ID.
 	 *
@@ -794,6 +798,10 @@ class Client {
 		$url        = '/v1/notifications/webhooks/{webhook_id}';
 		$url        = str_replace( '{webhook_id}', $webhook_id, $url );
 		$response   = $this->get( $url, $query_args, $args );
+
+		if ( is_wp_error( $response ) ) {
+			return null;
+		}
 
 		if ( ! isset( $response['id'], $response['name'] ) ) {
 			$error = @json_decode( $response['body'], true );
@@ -818,6 +826,7 @@ class Client {
 	 *
 	 * @see   https://developer.paypal.com/docs/api/webhooks/v1/#webhooks_post
 	 * @since 5.1.10
+	 * @since 5.31.4 Returned a request error as is, and kept the response out of the error data.
 	 *
 	 * @return array|\WP_Error
 	 */
@@ -847,17 +856,24 @@ class Client {
 		$url      = '/v1/notifications/webhooks';
 		$response = $this->post( $url, $query_args, $args );
 
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
 		if ( ! $response || empty( $response['id'] ) ) {
-			$error = @json_decode( $response['body'], true );
+			$error         = json_decode( wp_remote_retrieve_body( $response ), true );
+			$response_code = wp_remote_retrieve_response_code( $response );
+			$error_data    = $response_code ? [ 'response_code' => $response_code ] : [];
+
 			if ( empty( $error['name'] ) ) {
 				$message = __( 'Unexpected PayPal response when creating webhook', 'event-tickets' );
 				tribe( 'logger' )->log_error( $message, 'tickets-commerce-gateway-paypal' );
 
-				return new \WP_Error( 'tec-tickets-commerce-gateway-paypal-webhook-unexpected', $message, $response );
+				return new \WP_Error( 'tec-tickets-commerce-gateway-paypal-webhook-unexpected', $message, $error_data );
 			}
 
 			if ( 'WEBHOOK_URL_ALREADY_EXISTS' === $error['name'] ) {
-				return new \WP_Error( 'tec-tickets-commerce-gateway-paypal-webhook-url-already-exists', $error['message'], $response );
+				return new \WP_Error( 'tec-tickets-commerce-gateway-paypal-webhook-url-already-exists', $error['message'], $error_data );
 			}
 
 			if ( 'WEBHOOK_NUMBER_LIMIT_EXCEEDED' === $error['name'] ) {
@@ -865,7 +881,7 @@ class Client {
 				// Limit has been reached, we cannot just delete all webhooks without permission.
 				tribe( 'logger' )->log_error( $message, 'tickets-commerce-gateway-paypal' );
 
-				return new \WP_Error( 'tec-tickets-commerce-gateway-paypal-webhook-limit-exceeded', $message, $response );
+				return new \WP_Error( 'tec-tickets-commerce-gateway-paypal-webhook-limit-exceeded', $message, $error_data );
 			}
 		}
 
@@ -876,6 +892,7 @@ class Client {
 	 * Updates the webhook url and events
 	 *
 	 * @since 5.1.10
+	 * @since 5.31.4 Returned a request error as is.
 	 *
 	 * @param string $webhook_id
 	 *
@@ -916,6 +933,10 @@ class Client {
 		$url        = '/v1/notifications/webhooks/{webhook_id}';
 		$url        = str_replace( '{webhook_id}', $webhook_id, $url );
 		$response   = $this->patch( $url, $query_args, $args );
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
 
 		if ( ! $response || empty( $response['id'] ) ) {
 			$error = @json_decode( $response['body'], true );

@@ -19,6 +19,7 @@ use TEC\Tickets\Commerce\Ticket;
 use TEC\Tickets\Commerce\Models\Ticket_Model;
 use TEC\Tickets\REST\TEC\V1\Tags\Tickets_Tag;
 use TEC\Common\REST\TEC\V1\Traits\Read_Archive_Response;
+use TEC\Common\REST\Password_Protected_Search;
 use TEC\Common\REST\TEC\V1\Collections\HeadersCollection;
 use TEC\Common\REST\TEC\V1\Collections\QueryArgumentCollection;
 use TEC\Common\REST\TEC\V1\Collections\RequestBodyCollection;
@@ -47,7 +48,9 @@ use TEC\Tickets\REST\TEC\V1\Traits\With_TC_Provider;
  * @package TEC\Tickets\REST\TEC\V1\Endpoints
  */
 class Tickets extends Post_Entity_Endpoint implements Readable_Endpoint, Creatable_Endpoint {
-	use Read_Archive_Response;
+	use Read_Archive_Response {
+		get_unreadable_protected_ids as get_unreadable_protected_ticket_ids;
+	}
 	use With_Tickets_ORM;
 	use With_Filtered_Ticket_Params;
 	use With_Ticket_Upsert;
@@ -373,5 +376,22 @@ class Tickets extends Post_Entity_Endpoint implements Readable_Endpoint, Creatab
 		}
 
 		throw new InvalidArgumentException( sprintf( 'Invalid operation: %s', $operation ) );
+	}
+
+	/**
+	 * Returns the IDs of the tickets a search leaves out.
+	 *
+	 * The archive hides a ticket whose event is password-protected and locked for the requester, so the search
+	 * leaves that ticket out too, before the total is counted.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return int[] The protected tickets the requester cannot read and the tickets of the events they cannot read.
+	 */
+	private function get_unreadable_protected_ids(): array {
+		return array_merge(
+			$this->get_unreadable_protected_ticket_ids(),
+			tribe( Password_Protected_Search::class )->get_children_of_unreadable_parents( $this->get_provider()->get_event_key(), $this->get_post_type(), $this->get_request() )
+		);
 	}
 }

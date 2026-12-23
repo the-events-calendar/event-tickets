@@ -612,13 +612,14 @@ class Tribe__Tickets__REST__V1__Endpoints__QR extends Tribe__Tickets__REST__V1__
 	 * Check if API is present and matches key is settings
 	 *
 	 * @since 5.7.0
+	 * @since 5.31.4 Compares the key in constant time.
 	 *
 	 * @param array $qr_arr Array of QR data.
 	 *
 	 * @return bool
 	 */
 	public function has_api( $qr_arr ): bool {
-		if ( empty( $qr_arr['api_key'] ) ) {
+		if ( empty( $qr_arr['api_key'] ) || ! is_string( $qr_arr['api_key'] ) ) {
 			return false;
 		}
 
@@ -627,11 +628,13 @@ class Tribe__Tickets__REST__V1__Endpoints__QR extends Tribe__Tickets__REST__V1__
 			return false;
 		}
 
-		if ( esc_attr( $qr_arr['api_key'] ) !== $tec_options['tickets-plus-qr-options-api-key'] ) {
+		$stored_key = $tec_options['tickets-plus-qr-options-api-key'] ?? '';
+
+		if ( empty( $stored_key ) || ! is_string( $stored_key ) ) {
 			return false;
 		}
 
-		return true;
+		return hash_equals( $stored_key, $qr_arr['api_key'] );
 	}
 
 	/**

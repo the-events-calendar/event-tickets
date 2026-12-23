@@ -353,6 +353,7 @@ abstract class Item implements JsonSerializable {
 	 * Set the image IDs for the item.
 	 *
 	 * @since 5.24.0
+	 * @since 5.31.4 Logged a failed upload by its response code and errors.
 	 *
 	 * @return void
 	 */
@@ -429,16 +430,17 @@ abstract class Item implements JsonSerializable {
 			);
 
 			if ( empty( $response['image'] ) ) {
-				do_action(
-					'tribe_log',
-					'warning',
-					'Square images sync',
-					[
-						'response'     => $response,
-						'product_type' => $product_type,
-						'body'         => $arguments['body'],
-					]
-				);
+				$context = [
+					'errors'       => $response['errors'] ?? [],
+					'product_type' => $product_type,
+				];
+
+				$response_code = wp_remote_retrieve_response_code( $response );
+				if ( $response_code ) {
+					$context['response_code'] = $response_code;
+				}
+
+				do_action( 'tribe_log', 'warning', 'Square images sync', $context );
 			}
 
 			$image_id = $response['image']['id'] ?? '';

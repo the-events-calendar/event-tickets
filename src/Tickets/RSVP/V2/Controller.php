@@ -294,13 +294,6 @@ class Controller extends Controller_Contract {
 		// Add show_not_going property to REST responses for RSVP tickets.
 		$this->hook_add_show_not_going_to_properties();
 
-		add_filter(
-			'tec_tickets_view_count_ticket_attendees_args',
-			$this->container->callback( Attendees::class, 'exclude_rsvp_tickets_from_tickets_view_data_link_count' ),
-			10,
-			4
-		);
-
 		// RSVPs have no description; migrated ones would otherwise render their stale V1 excerpt.
 		add_filter(
 			'tribe_tickets_show_description',
@@ -479,10 +472,6 @@ class Controller extends Controller_Contract {
 		remove_action(
 			'tec_tickets_commerce_attendee_before_delete',
 			$this->container->callback( Attendees::class, 'void_order_after_last_attendee_deleted' )
-		);
-		remove_filter(
-			'tec_tickets_view_count_ticket_attendees_args',
-			$this->container->callback( Attendees::class, 'exclude_rsvp_tickets_from_tickets_view_data_link_count' )
 		);
 		remove_filter(
 			'tribe_tickets_show_description',

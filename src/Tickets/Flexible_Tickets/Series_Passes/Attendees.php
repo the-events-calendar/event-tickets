@@ -14,6 +14,8 @@ use ArrayIterator;
 use Iterator;
 use TEC\Common\Contracts\Provider\Controller;
 use TEC\Common\lucatume\DI52\Container;
+use TEC\Common\StellarWP\AdminNotices\AdminNotice;
+use TEC\Common\StellarWP\AdminNotices\AdminNotices;
 use TEC\Events\Custom_Tables\V1\Models\Occurrence;
 use TEC\Events_Pro\Custom_Tables\V1\Events\Provisional\ID_Generator;
 use TEC\Events_Pro\Custom_Tables\V1\Models\Provisional_Post;
@@ -197,6 +199,11 @@ class Attendees extends Controller {
 		add_filter( 'tribe_events_tickets_attendees_table_bulk_actions', [ $this, 'filter_attendees_bulk_actions' ] );
 		add_filter( 'tec_tickets_attendees_table_column_check_in', [ $this, 'filter_attendees_table_column_check_in' ], 10, 2 );
 		add_filter( 'tribe_tickets_rest_api_attendee_data', [ $this, 'add_clone_of_to_attendee_data' ] );
+		add_filter( 'tec_tickets_attendees_show_checkedin_totals', [ $this, 'filter_show_checkedin_totals' ], 10, 2 );
+		add_action(
+			'tribe_events_tickets_attendees_event_summary_table_after',
+			[ $this, 'print_check_in_per_date_notice' ]
+		);
 	}
 
 	/**
@@ -236,6 +243,11 @@ class Attendees extends Controller {
 		remove_filter( 'tribe_events_tickets_attendees_table_bulk_actions', [ $this, 'filter_attendees_bulk_actions' ] );
 		remove_filter( 'tec_tickets_attendees_table_column_check_in', [ $this, 'filter_attendees_table_column_check_in' ] );
 		remove_filter( 'tribe_tickets_rest_api_attendee_data', [ $this, 'add_clone_of_to_attendee_data' ] );
+		remove_filter( 'tec_tickets_attendees_show_checkedin_totals', [ $this, 'filter_show_checkedin_totals' ] );
+		remove_action(
+			'tribe_events_tickets_attendees_event_summary_table_after',
+			[ $this, 'print_check_in_per_date_notice' ]
+		);
 	}
 
 	/**
@@ -249,19 +261,7 @@ class Attendees extends Controller {
 	 * @return array<string,string> The modified columns to display.
 	 */
 	public function filter_attendees_table_columns( array $columns, int $event_id ) {
-		$post_type = get_post_type( $event_id );
-
-		if ( ! in_array( $post_type, [ Series_Post_Type::POSTTYPE, TEC::POSTTYPE ], true ) ) {
-			return $columns;
-		}
-
-		if (
-			$post_type === TEC::POSTTYPE
-			&& (
-				! tribe_is_recurring_event( $event_id )
-				|| tribe( Provisional_Post::class )->is_provisional_post_id( $event_id )
-			)
-		) {
+		if ( ! $this->is_check_in_hidden_for( $event_id ) ) {
 			return $columns;
 		}
 
@@ -1439,6 +1439,7 @@ class Attendees extends Controller {
 	 *
 	 * @since 5.8.2
 	 * @since 5.31.1 Let the row actions render for the per-Occurrence clone Attendee, which carries a real checkin status.
+	 * @since 5.31.4 Let the row actions of the original Series Pass Attendee check it in to the date of the page.
 	 *
 	 * @param array<int,string>   $row_actions Array of row action links.
 	 * @param array<string,mixed> $item        The array representation of the item.
@@ -1453,6 +1454,18 @@ class Attendees extends Controller {
 		if ( $this->attendee_is_clone_of( (int) $item['attendee_id'] ) ) {
 			// This is the per-Occurrence clone: it carries a real checkin status, let the actions render normally.
 			return $row_actions;
+		}
+
+		$page_post_id = $this->get_attendees_page_post_id();
+
+		if ( $this->is_check_in_offered_for( $page_post_id ) ) {
+			// The check-in links point to the Series the pass was sold for, which is no single date: use the page's.
+			return array_map(
+				static fn( string $action ): string => str_contains( $action, 'tickets_checkin' )
+					? preg_replace( '/data-event-id="\d*"/', 'data-event-id="' . $page_post_id . '"', $action )
+					: $action,
+				$row_actions
+			);
 		}
 
 		return array_values(
@@ -1473,6 +1486,7 @@ class Attendees extends Controller {
 	 *
 	 * @since 5.9.1
 	 * @since 5.31.1 Let the column render for the per-Occurrence clone Attendee, which carries a real checkin status.
+	 * @since 5.31.4 Let the column render for the original Series Pass Attendee on the page of a date.
 	 *
 	 * @param string              $html The HTML content of the column.
 	 * @param array<string,mixed> $item The array representation of the item.
@@ -1489,7 +1503,78 @@ class Attendees extends Controller {
 			return $html;
 		}
 
+		if ( $this->is_check_in_offered_for( $this->get_attendees_page_post_id() ) ) {
+			// A date's page has a date to check the Attendee in to, so keep the button.
+			return $html;
+		}
+
 		return '';
+	}
+
+	/**
+	 * Filters whether the Attendees page of a post shows how many of its Attendees are checked in.
+	 *
+	 * The page of a Series, or of a Recurring Event's own post, is for no single date, so no check-in count applies.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param bool $show    Whether to show the checked-in totals.
+	 * @param int  $post_id The ID of the post the Attendees page is for.
+	 *
+	 * @return bool Whether to show the checked-in totals.
+	 */
+	public function filter_show_checkedin_totals( $show, $post_id ): bool {
+		return tribe_is_truthy( $show ) && ! $this->is_check_in_hidden_for( absint( $post_id ) );
+	}
+
+	/**
+	 * Prints, on the Attendees page of a Recurring Event's own post, a notice that its Series Pass Attendees are
+	 * checked in per date, linking the Attendees page of the date in progress, else the next, else the last one.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param int $event_id The ID of the post the Attendees page is for.
+	 *
+	 * @return void
+	 */
+	public function print_check_in_per_date_notice( $event_id ): void {
+		$event_id = absint( $event_id );
+
+		if ( get_post_type( $event_id ) !== TEC::POSTTYPE || ! $this->is_check_in_hidden_for( $event_id ) ) {
+			return;
+		}
+
+		$series_id = tec_series()->where( 'event_post_id', $event_id )->first_id();
+
+		if (
+			! $series_id
+			|| ! tribe_attendees()->where( 'event', $series_id )->where( 'ticket_type', Series_Passes::TICKET_TYPE )->count()
+		) {
+			return;
+		}
+
+		$occurrence = $this->get_occurrence_to_check_in_to( $event_id );
+		$link       = $occurrence ?
+			tribe( 'tickets.attendees' )->get_report_link( get_post( $occurrence->provisional_id ) )
+			: '';
+
+		if ( ! $link ) {
+			return;
+		}
+
+		$message = sprintf(
+			// Translators: %1$s is the URL of the Attendees page of a date, %2$s is that date.
+			__( 'Series Pass holders are checked in for one date at a time, from the Attendees page of that date. <a href="%1$s">Check in for %2$s</a>.', 'event-tickets' ),
+			esc_url( $link ),
+			esc_html( Dates::reformat( $occurrence->start_date, tribe_get_date_format( true ) ) )
+		);
+
+		$notice = ( new AdminNotice( 'tec-tickets-series-pass-check-in-per-date', '<p>' . $message . '</p>' ) )
+			->urgency( 'info' )
+			->inline()
+			->withWrapper();
+
+		echo wp_kses_post( AdminNotices::render( $notice, false ) );
 	}
 
 	/**
@@ -1509,6 +1594,7 @@ class Attendees extends Controller {
 	 * Filters the bulk actions available for the Attendees list to remove checkin option for Series Pass Attendees
 	 *
 	 * @since 5.8.2
+	 * @since 5.31.4 Remove the check-in actions from a Recurring Event's own page too, as its Check in column is.
 	 *
 	 * @param array<string,string> $actions The array of bulk actions available on the Attendees table.
 	 *
@@ -1517,7 +1603,7 @@ class Attendees extends Controller {
 	public function filter_attendees_bulk_actions( array $actions ): array {
 		$is_series_attendee_page = tribe_get_request_var( 'post_type' ) === Series_Post_Type::POSTTYPE;
 
-		if ( ! $is_series_attendee_page ) {
+		if ( ! $is_series_attendee_page && ! $this->is_check_in_hidden_for( $this->get_attendees_page_post_id() ) ) {
 			return $actions;
 		}
 
@@ -1680,5 +1766,75 @@ class Attendees extends Controller {
 		$this->subscribe_to_attendee_updates();
 
 		return true;
+	}
+
+	/**
+	 * Returns the ID of the post the Attendees page of the request is for.
+	 *
+	 * Read as the Attendees table reads it: `event_id`, then `post_id`.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return int The ID of the post the Attendees page is for, `0` if the request names none.
+	 */
+	private function get_attendees_page_post_id(): int {
+		return absint( tec_get_request_var( 'event_id', 0 ) ) ?: absint( tec_get_request_var( 'post_id', 0 ) );
+	}
+
+	/**
+	 * Returns whether the Attendees page of a post checks Series Pass Attendees in to one date: the page of an
+	 * Occurrence, or of a single Event.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param int $post_id The ID of the post the Attendees page is for.
+	 *
+	 * @return bool Whether the Attendees page of the post checks Series Pass Attendees in to one date.
+	 */
+	private function is_check_in_offered_for( int $post_id ): bool {
+		return get_post_type( $post_id ) === TEC::POSTTYPE && ! $this->is_check_in_hidden_for( $post_id );
+	}
+
+	/**
+	 * Returns the Occurrence of a Recurring Event to check Series Pass Attendees in to: the one in progress, else the
+	 * next one, else the last one.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param int $event_id The post ID of the Recurring Event.
+	 *
+	 * @return Occurrence|null The Occurrence to check Series Pass Attendees in to, `null` if the Event has none.
+	 */
+	private function get_occurrence_to_check_in_to( int $event_id ): ?Occurrence {
+		$not_ended = Occurrence::where( 'post_id', $event_id )
+			->where( 'end_date_utc', '>', gmdate( Dates::DBDATETIMEFORMAT ) )
+			->order_by( 'start_date_utc', 'ASC' )
+			->first();
+
+		return $not_ended ?? Occurrence::where( 'post_id', $event_id )->order_by( 'start_date_utc', 'DESC' )->first();
+	}
+
+	/**
+	 * Returns whether check-in is hidden on the Attendees page of a post.
+	 *
+	 * A Series Pass Attendee is checked in to one date. The Attendees page of a Series, or of a Recurring Event's own
+	 * post, lists the Series Pass Attendees for no single date, so there is no date to check them in to.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param int $post_id The ID of the post the Attendees page is for.
+	 *
+	 * @return bool Whether check-in is hidden on the Attendees page of the post.
+	 */
+	private function is_check_in_hidden_for( int $post_id ): bool {
+		$post_type = get_post_type( $post_id );
+
+		if ( $post_type === Series_Post_Type::POSTTYPE ) {
+			return true;
+		}
+
+		return $post_type === TEC::POSTTYPE
+			&& tribe_is_recurring_event( $post_id )
+			&& ! tribe( Provisional_Post::class )->is_provisional_post_id( $post_id );
 	}
 }

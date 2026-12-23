@@ -11,7 +11,7 @@ declare( strict_types=1 );
 
 namespace TEC\Tickets\Commerce\Gateways\Stripe\Key_Storage;
 
-use TEC\Common\StellarWP\AdminNotices\AdminNotices;
+use TEC\Tickets\Admin\Abstract_Unreadable_Secret_Notice;
 use TEC\Tickets\Commerce\Gateways\Stripe\Gateway;
 use Tribe\Tickets\Admin\Settings as Plugin_Settings;
 
@@ -19,8 +19,9 @@ use Tribe\Tickets\Admin\Settings as Plugin_Settings;
  * Shows an error notice while the access token of the active Stripe mode cannot be decrypted.
  *
  * @since 5.31.3.1
+ * @since 5.31.4 Extends the shared unreadable secret notice.
  */
-final class Unreadable_Notice {
+final class Unreadable_Notice extends Abstract_Unreadable_Secret_Notice {
 	/**
 	 * The notice ID.
 	 *
@@ -51,29 +52,36 @@ final class Unreadable_Notice {
 	}
 
 	/**
-	 * Registers the notice.
+	 * Returns the notice ID.
 	 *
-	 * @since 5.31.3.1
+	 * @since 5.31.4
 	 *
-	 * @return void
+	 * @return string
 	 */
-	public function register(): void {
-		AdminNotices::show( self::ID, fn(): string => $this->get_message() )
-			->when( fn(): bool => $this->storage->is_access_token_unreadable() )
-			->ifUserCan( 'manage_options' )
-			->asError()
-			->notDismissible()
-			->withoutAutoParagraph();
+	protected function get_id(): string {
+		return self::ID;
+	}
+
+	/**
+	 * Returns whether the access token of the active Stripe mode cannot be decrypted.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return bool
+	 */
+	protected function should_show(): bool {
+		return $this->storage->is_access_token_unreadable();
 	}
 
 	/**
 	 * Returns the notice message, escaped.
 	 *
 	 * @since 5.31.3.1
+	 * @since 5.31.4 Made protected, as the shared notice calls it.
 	 *
 	 * @return string
 	 */
-	private function get_message(): string {
+	protected function get_message(): string {
 		$url = tribe( Plugin_Settings::class )->get_url(
 			[
 				'tab'  => Gateway::get_key(),

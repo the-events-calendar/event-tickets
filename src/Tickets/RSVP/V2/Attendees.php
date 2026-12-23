@@ -111,29 +111,18 @@ class Attendees {
 	 * Filters the arguments used to count the Attendees in the Tickets View data link.
 	 *
 	 * @since 5.30.0
+	 * @deprecated 5.31.4 `Tribe__Tickets__Tickets_View::count_ticket_attendees()` leaves RSVP attendees out by ticket type.
 	 *
 	 * @param array<string,mixed> $args    The arguments used to count the attendees.
-	 * @param int                 $post_id The post ID the Attendees are being counted for.
+	 * @param int                 $post_id The post ID the Attendees are being counted for. Unused.
 	 * @param int|null            $user_id The user ID, if any. Unused.
-	 * @param string|null         $context The context of the query.
+	 * @param string|null         $context The context of the query. Unused.
 	 *
-	 * @return array<string,mixed> The filtered arguments.
+	 * @return array<string,mixed> The arguments, unchanged.
 	 */
 	public function exclude_rsvp_tickets_from_tickets_view_data_link_count( array $args, int $post_id, ?int $user_id, ?string $context ): array {
-		if ( 'get_my_tickets_link_data' !== $context ) {
-			return $args;
-		}
-
-		// In RSVP v2 the Tickets Commerce provider is active by default; an empty provider means TC.
-		$provider = tribe_tickets_get_ticket_provider( $post_id );
-
-		// There is a provider and it's not TC, then bail.
-		if ( ! empty( $provider ) && ! $provider instanceof Module ) {
-			return $args;
-		}
-
-		// Exclude RSVP attendees from the count.
-		$args['by']['meta_not_equals'] = [ '_type', Constants::TC_RSVP_TYPE ];
+		_deprecated_function( __METHOD__, '5.31.4' );
+		unset( $post_id, $user_id, $context );
 
 		return $args;
 	}

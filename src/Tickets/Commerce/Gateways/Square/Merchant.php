@@ -9,6 +9,8 @@
 
 namespace TEC\Tickets\Commerce\Gateways\Square;
 
+use TEC\Common\Encryption\Secrets\Option;
+use TEC\Common\Encryption\Secrets\Registry;
 use TEC\Common\StellarWP\DB\DB;
 use TEC\Tickets\Commerce\Gateways\Contracts\Abstract_Merchant;
 use TEC\Tickets\Commerce\Gateways\Square\Token\Refresh_Status;
@@ -25,6 +27,15 @@ use Exception;
  * @package TEC\Tickets\Commerce\Gateways\Square
  */
 class Merchant extends Abstract_Merchant {
+	/**
+	 * The modes Square connects in, each with signup data of its own.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var string[]
+	 */
+	public const MODES = [ 'live', 'sandbox' ];
+
 	/**
 	 * Stores the nonce action for disconnecting Square.
 	 *
@@ -152,8 +163,20 @@ class Merchant extends Abstract_Merchant {
 	 * @return string
 	 */
 	public function get_signup_data_key(): string {
+		return static::get_signup_data_key_for_mode( $this->get_mode() );
+	}
+
+	/**
+	 * Returns the options key for the signup data of a mode.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param string $mode The mode, one of MODES.
+	 *
+	 * @return string
+	 */
+	public static function get_signup_data_key_for_mode( string $mode ): string {
 		$gateway_key = Gateway::get_key();
-		$mode        = $this->get_mode();
 
 		return "tec_tickets_commerce_{$gateway_key}_signup_data_{$mode}";
 	}
@@ -183,15 +206,17 @@ class Merchant extends Abstract_Merchant {
 	 * which a persistent object cache then rebuilds with a full scan of the options table.
 	 *
 	 * @since 5.29.5
+	 * @since 5.31.4 Decrypts the stored token.
 	 *
 	 * @return string The stored access token, or an empty string when there is none.
 	 */
 	public function get_access_token_uncached(): string {
+		$key    = $this->get_signup_data_key();
 		$stored = DB::get_var(
 			DB::prepare(
 				'SELECT option_value FROM %i WHERE option_name = %s',
 				DB::prefix( 'options' ),
-				$this->get_signup_data_key()
+				$key
 			)
 		);
 
@@ -201,7 +226,13 @@ class Merchant extends Abstract_Merchant {
 			return '';
 		}
 
-		return $data['access_token'];
+		if ( class_exists( Registry::class ) ) {
+			$data = tribe( Registry::class )->decrypt( new Option( $key ), $key, $data );
+		}
+
+		$token = is_array( $data ) ? ( $data['access_token'] ?? '' ) : '';
+
+		return is_string( $token ) ? $token : '';
 	}
 
 	/**

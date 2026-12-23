@@ -107,6 +107,8 @@ class Tribe__Tickets__Editor__REST__V1__Endpoints__Single_ticket
 	 * @todo Validate permissions independent from this one in order to provide a more meaningful
 	 * message
 	 *
+	 * @since 5.31.4 Checks `edit_event_tickets` for the post.
+	 *
 	 * @param int|WP_Post|null $post_id The post ID.
 	 * @param string           $nonce The nonce.
 	 * @param string           $nonce_action The nonce action.
@@ -123,7 +125,8 @@ class Tribe__Tickets__Editor__REST__V1__Endpoints__Single_ticket
 			return false;
 		}
 
-		return current_user_can( 'edit_event_tickets' )
+		// phpcs:ignore WordPress.WP.Capabilities.Unknown -- Custom cap; the post ID lets a user_has_cap filter scope it to one event.
+		return current_user_can( 'edit_event_tickets', $post->ID )
 				|| current_user_can( get_post_type_object( $post->post_type )->cap->edit_others_posts )
 				|| current_user_can( 'edit_post', $post->ID );
 	}

@@ -432,6 +432,7 @@ class Ajax extends Controller_Contract {
 	 * Invalidates the Maps and Layouts caches.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Expires the stored Layouts and Seat Types without emptying them, and answers 500 only when emptying the Maps fails.
 	 *
 	 * @return void The function does not return a value but will echo the JSON response.
 	 */
@@ -440,11 +441,7 @@ class Ajax extends Controller_Contract {
 			return;
 		}
 
-		if ( ! Layouts::invalidate_cache() ) {
-			wp_send_json_error( [ 'error' => 'Failed to invalidate the layouts cache.' ], 500 );
-
-			return;
-		}
+		Layouts::invalidate_cache( false );
 
 		if ( ! ( Maps::invalidate_cache() ) ) {
 			wp_send_json_error( [ 'error' => 'Failed to invalidate the maps layouts cache.' ], 500 );
@@ -459,6 +456,7 @@ class Ajax extends Controller_Contract {
 	 * Invalidates the Layouts cache.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Expires the stored Layouts and Seat Types without emptying them, and answers success once the nonce and capability checks pass.
 	 *
 	 * @return void The function does not return a value but will echo the JSON response.
 	 */
@@ -467,9 +465,7 @@ class Ajax extends Controller_Contract {
 			return;
 		}
 
-		if ( ! ( Layouts::invalidate_cache() ) ) {
-			wp_send_json_error( [ 'error' => 'Failed to invalidate the layouts cache.' ], 500 );
-		}
+		Layouts::invalidate_cache( false );
 
 		wp_send_json_success();
 	}

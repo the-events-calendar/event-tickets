@@ -54,16 +54,17 @@ class Dispatcher {
 	 * Send trigger message back to connector application to notify promoter about this trigger action.
 	 *
 	 * @since 4.12.3
+	 * @since 5.31.4 Return without building or logging the trigger when there is no Promoter license, and harden the call to the connector.
 	 *
 	 * @param Triggered $trigger
 	 */
 	public function trigger( Triggered $trigger ) {
+		if ( ! $this->license_key ) {
+			return;
+		}
+
 		try {
 			$trigger->build();
-
-			if ( empty( $this->license_key ) ) {
-				throw new RuntimeException( 'License Key must be present.' );
-			}
 
 			if ( empty( $this->secret ) ) {
 				throw new RuntimeException( 'Secret key must be present.' );
@@ -74,11 +75,9 @@ class Dispatcher {
 			}
 
 			$args = [
-				'body'      => [
+				'body' => [
 					'token' => JWT::encode( $this->get_payload( $trigger ), $this->secret, 'HS256' ),
 				],
-				'sslverify' => false,
-				'timeout'   => 30,
 			];
 
 			$this->connector->make_call( $this->connector->base_url() . 'connect/trigger', $args );

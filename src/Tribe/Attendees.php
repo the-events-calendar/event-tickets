@@ -164,12 +164,25 @@ class Tribe__Tickets__Attendees {
 	 *
 	 * @since 4.6.2
 	 * @since 5.6.5   Added $post_id parameter.
+	 * @since 5.31.4 Lets the `tec_tickets_attendees_show_checkedin_totals` filter hide the totals.
 	 *
 	 * @param int $post_id The post ID.
 	 */
 	public function print_checkedin_totals( $post_id ) {
 		// Bail if we don't have a post ID.
 		if ( ! $post_id ) {
+			return;
+		}
+
+		/**
+		 * Filters whether the Attendees page of a post shows how many of its attendees are checked in.
+		 *
+		 * @since 5.31.4
+		 *
+		 * @param bool $show    Whether to show the checked-in totals.
+		 * @param int  $post_id The ID of the post the Attendees page is for.
+		 */
+		if ( ! tribe_is_truthy( apply_filters( 'tec_tickets_attendees_show_checkedin_totals', true, $post_id ) ) ) {
 			return;
 		}
 
@@ -526,6 +539,7 @@ class Tribe__Tickets__Attendees {
 	 *
 	 * @since 4.6.2
 	 * @since 5.31.2 Stops when the current user cannot access the requested event.
+	 * @since 5.31.4 Processes the requested bulk action before rendering, so the page's totals include its result.
 	 */
 	public function render() {
 		$post_id = tribe_get_request_var( 'post_id', 0 );
@@ -533,6 +547,10 @@ class Tribe__Tickets__Attendees {
 
 		if ( ! $this->can_access_page( $post_id ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'event-tickets' ), 403 );
+		}
+
+		if ( $this->attendees_table instanceof Tribe__Tickets__Attendees_Table ) {
+			$this->attendees_table->process_actions();
 		}
 
 		/**

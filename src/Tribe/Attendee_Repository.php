@@ -1,6 +1,7 @@
 <?php
 
 use TEC\Common\StellarWP\DB\DB;
+use TEC\Tickets\RSVP\V2\Constants as RSVP_V2_Constants;
 use Tribe\Tickets\Events\Attendees_List;
 use Tribe__Utils__Array as Arr;
 
@@ -396,6 +397,7 @@ class Tribe__Tickets__Attendee_Repository extends Tribe__Repository {
 	 * assigned (which is the default behaviour).
 	 *
 	 * @since 4.8
+	 * @since 5.31.4 Checked the RSVP V2 status too, so RSVP V2 attendees match on their own answer.
 	 *
 	 * @param string $rsvp_status
 	 *
@@ -403,7 +405,7 @@ class Tribe__Tickets__Attendee_Repository extends Tribe__Repository {
 	 */
 	public function filter_by_rsvp_status_or_none( $rsvp_status ) {
 		return Tribe__Repository__Query_Filters::meta_in_or_not_exists(
-			Tribe__Tickets__RSVP::ATTENDEE_RSVP_KEY,
+			[ Tribe__Tickets__RSVP::ATTENDEE_RSVP_KEY, RSVP_V2_Constants::RSVP_STATUS_META_KEY ],
 			$rsvp_status,
 			'by-rsvp-status-or-none'
 		);

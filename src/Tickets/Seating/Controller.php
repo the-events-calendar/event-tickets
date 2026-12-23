@@ -11,6 +11,8 @@
 namespace TEC\Tickets\Seating;
 
 use TEC\Common\Contracts\Provider\Controller as Controller_Contract;
+use TEC\Common\Encryption\Secrets\Registry;
+use TEC\Common\StellarWP\AdminNotices\AdminNotices;
 use TEC\Tickets\Seating\Frontend\Session;
 use TEC\Common\StellarWP\Assets\Config;
 use Tribe__Tickets__Main as Tickets_Plugin;
@@ -45,6 +47,7 @@ class Controller extends Controller_Contract {
 	 * Unregisters the Controller by unsubscribing from WordPress hooks.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Removes the unreadable token notice.
 	 *
 	 * @return void
 	 */
@@ -54,6 +57,11 @@ class Controller extends Controller_Contract {
 		$this->container->get( Editor::class )->unregister();
 		$this->container->get( Frontend\Timer::class )->unregister();
 		$this->container->get( Admin\Ajax::class )->unregister();
+
+		if ( class_exists( Registry::class ) ) {
+			remove_action( 'admin_init', $this->container->callback( Service\Unreadable_Token_Notice::class, 'register' ) );
+			AdminNotices::removeNotice( Service\Unreadable_Token_Notice::ID );
+		}
 	}
 
 	/**
@@ -95,6 +103,7 @@ class Controller extends Controller_Contract {
 	 * Registers the controller by subscribing to WordPress hooks and binding implementations.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Registers the unreadable token notice.
 	 *
 	 * @return void
 	 */
@@ -162,6 +171,13 @@ class Controller extends Controller_Contract {
 		$this->container->register( REST::class );
 
 		$this->container->register( Health::class );
+
+		// An older common has no secret registry: the token is then stored and read as it is.
+		if ( class_exists( Registry::class ) ) {
+			$this->container->singleton( Service\Unreadable_Token_Notice::class );
+
+			add_action( 'admin_init', $this->container->callback( Service\Unreadable_Token_Notice::class, 'register' ) );
+		}
 	}
 
 	/**

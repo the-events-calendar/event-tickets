@@ -6,6 +6,7 @@ use TEC\Tickets\Commerce\Cart;
 use TEC\Tickets\Commerce\Checkout;
 use TEC\Tickets\Commerce\Gateways\Contracts\Abstract_REST_Endpoint;
 use TEC\Tickets\Commerce\Gateways\Contracts\Traits\Requires_Login_To_Purchase;
+use TEC\Tickets\Commerce\Gateways\Stripe\Client_Secret_Storage\Storage;
 use TEC\Tickets\Commerce\Gateways\Stripe\Gateway;
 use TEC\Tickets\Commerce\Gateways\Stripe\Payment_Intent;
 use TEC\Tickets\Commerce\Gateways\Stripe\Payment_Intent_Handler;
@@ -97,12 +98,13 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 	 * www/non-www mismatches can all drop it. Since the buyer has already been charged by the time this
 	 * route is called, losing the cookie must not strand the order.
 	 *
-	 * The client secret is a per-Payment-Intent credential Stripe issues to the buyer's browser and we
-	 * store on the order when we create the intent, so possessing it is proof the caller is the buyer
-	 * checking out. It is compared against the value stored on that specific order, never against the
+	 * The client secret is a per-Payment-Intent credential Stripe issues to the buyer's browser, and we
+	 * store its digest on the order when we create the intent, so possessing it is proof the caller is the
+	 * buyer checking out. It is compared against what is stored on that specific order, never against the
 	 * request's own claims, and it travels in the request body rather than the URL.
 	 *
 	 * @since 5.29.3
+	 * @since 5.31.4 Compares the secret with the digest stored on the order, or with the secret an order saved by an earlier version still holds.
 	 *
 	 * @param WP_REST_Request $request          The REST Request instance.
 	 * @param string          $gateway_order_id The Payment Intent ID.
@@ -129,13 +131,43 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 			return false;
 		}
 
-		$stored_secret = $this->get_stored_client_secret( (int) $order->ID, $gateway_order_id );
+		return $this->order_stores_client_secret( (int) $order->ID, $gateway_order_id, $client_secret );
+	}
 
-		if ( '' === $stored_secret ) {
+	/**
+	 * Tells whether the payload stored on an order for a given Payment Intent matches a client secret.
+	 *
+	 * The Payment Intent is saved to the order's gateway payload when the intent is created, and again
+	 * on every status change, so the same intent can appear under more than one status bucket, and an order
+	 * saved before the digest was introduced can hold the secret in some of them. Only a payload whose own id
+	 * matches the requested Payment Intent is considered.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param int    $order_id         The Tickets Commerce order post ID.
+	 * @param string $gateway_order_id The Payment Intent ID.
+	 * @param string $client_secret    The client secret in the request.
+	 *
+	 * @return bool
+	 */
+	private function order_stores_client_secret( int $order_id, string $gateway_order_id, string $client_secret ): bool {
+		$order = tec_tc_get_order( $order_id );
+
+		if ( empty( $order->gateway_payload ) || ! is_array( $order->gateway_payload ) ) {
 			return false;
 		}
 
-		return hash_equals( $stored_secret, $client_secret );
+		$storage = tribe( Storage::class );
+
+		foreach ( $order->gateway_payload as $status_payloads ) {
+			foreach ( (array) $status_payloads as $payload ) {
+				if ( is_array( $payload ) && ( $payload['id'] ?? '' ) === $gateway_order_id && $storage->matches( $payload, $client_secret ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -146,6 +178,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 	 * payload whose own id matches the requested Payment Intent is considered.
 	 *
 	 * @since 5.29.3
+	 * @deprecated 5.31.4 The order stores a digest of the client secret, not the secret. Use the `Client_Secret_Storage\Storage` class to compare one.
 	 *
 	 * @param int    $order_id         The Tickets Commerce order post ID.
 	 * @param string $gateway_order_id The Payment Intent ID.
@@ -153,6 +186,8 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 	 * @return string The stored client secret, or an empty string when there is none.
 	 */
 	protected function get_stored_client_secret( int $order_id, string $gateway_order_id ): string {
+		_deprecated_function( __METHOD__, '5.31.4' );
+
 		$order = tec_tc_get_order( $order_id );
 
 		if ( empty( $order->gateway_payload ) || ! is_array( $order->gateway_payload ) ) {
@@ -188,6 +223,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 	 * @since 5.30.3.1 Return the handler's own error code and message, without its data, so the buyer sees how to recover.
 	 * @since 5.31.2 Holds the order's stock before the payment intent, so concurrent checkouts cannot pay for the same seats.
 	 * @since 5.31.2 Returns an error when a ticket in the cart is outside its sale window.
+	 * @since 5.31.4 Returned errors without the order, the purchaser or the request as error data.
 	 *
 	 * @param WP_REST_Request $request The request object.
 	 *
@@ -208,14 +244,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		}
 
 		if ( ! tribe( Cart::class )->has_items() ) {
-			return new WP_Error(
-				'tec-tc-empty-cart',
-				$messages['empty-cart'],
-				[
-					'purchaser' => $purchaser,
-					'data'      => $data,
-				]
-			);
+			return new WP_Error( 'tec-tc-empty-cart', $messages['empty-cart'] );
 		}
 
 		$cart = tribe( Cart::class );
@@ -234,15 +263,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		}
 
 		if ( ! $order instanceof WP_Post ) {
-			return new WP_Error(
-				'tec-tc-gateway-stripe-order-creation-failed',
-				$messages['failed-order-creation'],
-				[
-					'cart_items' => tribe( Cart::class )->get_items_in_cart(),
-					'order'      => $order,
-					'purchaser'  => $purchaser,
-				]
-			);
+			return new WP_Error( 'tec-tc-gateway-stripe-order-creation-failed', $messages['failed-order-creation'] );
 		}
 
 		$payment_intent = tribe( Payment_Intent_Handler::class )->update_payment_intent( $data, $order );
@@ -264,7 +285,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		}
 
 		if ( empty( $payment_intent['id'] ) || empty( $payment_intent['created'] ) ) {
-			return new WP_Error( 'tec-tc-gateway-stripe-failed-creating-order', $messages['failed-creating-order'], $order );
+			return new WP_Error( 'tec-tc-gateway-stripe-failed-creating-order', $messages['failed-creating-order'] );
 		}
 
 		tec_tc_orders()
@@ -286,15 +307,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		if ( ! in_array( $status->get_slug(), [ Created::SLUG, Pending::SLUG ], true ) ) {
 			$orders->unlock_order( $order->ID );
 
-			return new WP_Error(
-				'tec-tc-gateway-stripe-failed-payment',
-				$messages['failed-payment'],
-				[
-					'order_id'     => $order->ID,
-					'status'       => $status->get_slug(),
-					'payment_data' => $data,
-				]
-			);
+			return new WP_Error( 'tec-tc-gateway-stripe-failed-payment', $messages['failed-payment'] );
 		}
 
 		// We will attempt to update the order status to the one returned by Stripe.
@@ -368,6 +381,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 	 * @since 5.3.0
 	 * @since 5.30.3.1 Refuse to complete a gateway order id held by more than one local order.
 	 * @since 5.31.2 Returns an error, not a success, when the order refuses the paid status, e.g. because the stock is gone.
+	 * @since 5.31.4 Returned errors without the order or the payment intent as error data.
 	 *
 	 * @param WP_REST_Request $request The request object.
 	 *
@@ -392,14 +406,14 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		)->first();
 
 		if ( is_wp_error( $order ) || empty( $order ) ) {
-			return new WP_Error( 'tec-tc-gateway-stripe-order-not-found', $messages['order-not-found'], $order );
+			return new WP_Error( 'tec-tc-gateway-stripe-order-not-found', $messages['order-not-found'] );
 		}
 
 		$orders = tribe( Order::class );
 
 		// A gateway order id must map to exactly one local order; never complete one of several sharing it.
 		if ( 1 !== count( $orders->get_order_ids_from_gateway_order_id( $gateway_order_id ) ) ) {
-			return new WP_Error( 'tec-tc-gateway-stripe-payment-intent-order-mismatch', $messages['payment-intent-order-mismatch'], $order );
+			return new WP_Error( 'tec-tc-gateway-stripe-payment-intent-order-mismatch', $messages['payment-intent-order-mismatch'] );
 		}
 
 		// Flag the order as on checkout screen hold.
@@ -409,15 +423,15 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		$payment_intent = Payment_Intent::get( $gateway_order_id );
 
 		if ( is_wp_error( $payment_intent ) ) {
-			return new WP_Error( 'tec-tc-gateway-stripe-failed-getting-payment-intent', $messages['failed-getting-payment-intent'], $order );
+			return new WP_Error( 'tec-tc-gateway-stripe-failed-getting-payment-intent', $messages['failed-getting-payment-intent'] );
 		}
 
 		if ( empty( $payment_intent['id'] ) || $payment_intent['id'] !== $gateway_order_id ) {
-			return new WP_Error( 'tec-tc-gateway-stripe-failed-payment-intent-id', $messages['failed-getting-payment-intent'], $order );
+			return new WP_Error( 'tec-tc-gateway-stripe-failed-payment-intent-id', $messages['failed-getting-payment-intent'] );
 		}
 
 		if ( $payment_intent['client_secret'] !== $client_secret ) {
-			return new WP_Error( 'tec-tc-gateway-stripe-failed-payment-intent-secret', $messages['failed-payment-intent-secret'], $order );
+			return new WP_Error( 'tec-tc-gateway-stripe-failed-payment-intent-secret', $messages['failed-payment-intent-secret'] );
 		}
 
 		/*
@@ -426,7 +440,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		 * cannot be used to mark this one paid.
 		 */
 		if ( ! Payment_Intent::is_valid_for_order( $payment_intent, $order ) ) {
-			return new WP_Error( 'tec-tc-gateway-stripe-payment-intent-order-mismatch', $messages['payment-intent-order-mismatch'], $order );
+			return new WP_Error( 'tec-tc-gateway-stripe-payment-intent-order-mismatch', $messages['payment-intent-order-mismatch'] );
 		}
 
 		$status = tribe( Status::class )->convert_payment_intent_to_commerce_status( $payment_intent );
@@ -445,15 +459,7 @@ class Order_Endpoint extends Abstract_REST_Endpoint {
 		);
 
 		if ( ! in_array( $status->get_slug(), [ Completed::SLUG, Pending::SLUG ], true ) ) {
-			return new WP_Error(
-				'tec-tc-gateway-stripe-failed-payment',
-				$messages['failed-payment'],
-				[
-					'order_id'     => $order->ID,
-					'status'       => $status->get_slug(),
-					'payment_data' => $payment_intent,
-				]
-			);
+			return new WP_Error( 'tec-tc-gateway-stripe-failed-payment', $messages['failed-payment'] );
 		}
 
 		/*

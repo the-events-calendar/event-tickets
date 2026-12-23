@@ -38,11 +38,17 @@ class Commerce {
 	 * Responds to a checkin action.
 	 *
 	 * @since 4.12.3
+	 * @since 5.31.4 Ignore attendees that are not Tribe Commerce PayPal attendees.
 	 *
 	 * @param int       $attendee_id The ID of the attendee utilized.
 	 * @param bool|null $qr          Whether it's from a QR scan.
 	 */
 	public function checkin( $attendee_id, $qr ) {
+		// Tickets Commerce fires the same check-in action, and its own observer handles those attendees.
+		if ( Tribe__Tickets__Commerce__PayPal__Main::ATTENDEE_OBJECT !== get_post_type( $attendee_id ) ) {
+			return;
+		}
+
 		$this->trigger( 'checkin', $attendee_id );
 	}
 

@@ -103,6 +103,7 @@ class Webhook_Endpoint extends Abstract_REST_Endpoint {
 	 *
 	 * @since 5.1.10
 	 * @since 5.31.2 Logged an unknown event by its type instead of the event body.
+	 * @since 5.31.4 Returned rejected and unprocessed events without any error data.
 	 *
 	 * @param WP_REST_Request $request   The request object.
 	 *
@@ -135,7 +136,7 @@ class Webhook_Endpoint extends Abstract_REST_Endpoint {
 				'tickets-commerce-gateway-paypal'
 			);
 
-			return new WP_Error( 'tec-tickets-commerce-paypal-webhook-invalid-type', null, $event );
+			return new WP_Error( 'tec-tickets-commerce-paypal-webhook-invalid-type' );
 		}
 
 		$webhook_id = tribe( Webhooks::class )->get_setting( 'id' );
@@ -144,7 +145,7 @@ class Webhook_Endpoint extends Abstract_REST_Endpoint {
 		if ( ! tribe( Client::class )->verify_webhook_signature( $webhook_id, $event, $headers ) ) {
 			tribe( 'logger' )->log_error( __( 'Failed PayPal webhook event verification', 'event-tickets' ), 'tickets-commerce-gateway-paypal' );
 
-			return new WP_Error( 'tec-tickets-commerce-paypal-webhook-signature-error', null, [  'webhook_id' => $webhook_id, 'event' => $event, 'headers' => $headers ] );
+			return new WP_Error( 'tec-tickets-commerce-paypal-webhook-signature-error' );
 		}
 
 		$debug_header = $request->get_header( 'Paypal-Debug-Id' );
@@ -155,7 +156,7 @@ class Webhook_Endpoint extends Abstract_REST_Endpoint {
 		$order = tribe( Webhooks\Handler::class )->process_event( $event );
 
 		if ( is_wp_error( $order ) ) {
-			return $order;
+			return new WP_Error( $order->get_error_code() );
 		}
 
 		$data = [

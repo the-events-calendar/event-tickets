@@ -5,6 +5,7 @@ namespace TEC\Tickets\Commerce\Gateways\PayPal;
 use TEC\Tickets\Commerce\Gateways\Contracts\Abstract_Signup;
 use TEC\Tickets\Commerce\Gateways\PayPal\Location\Country;
 use TEC\Tickets\Commerce\Settings;
+use Tribe\Admin\Pages;
 use Tribe__Utils__Array as Arr;
 
 /**
@@ -168,12 +169,18 @@ class Signup extends Abstract_Signup {
 	 * Refresh the Connect link when someone changes the country.
 	 *
 	 * @since 5.2.0
+	 * @since 5.31.4 Refuse users who cannot manage the Tickets Commerce settings.
 	 *
 	 * @return void
 	 */
 	public function ajax_refresh_connect_url() {
 		$data  = [];
 		$nonce = tribe_get_request_var( 'nonce' );
+
+		if ( ! current_user_can( Pages::get_capability() ) ) {
+			wp_send_json_error( new \WP_Error( 'tec-tickets-commerce-paypal-permission-problem' ) );
+			return;
+		}
 
 		if ( ! wp_verify_nonce( $nonce, 'tec-tickets-commerce-gateway-paypal-refresh-connect-url' ) ) {
 			wp_send_json_error( new \WP_Error( 'tec-tickets-commerce-paypal-nonce-problem' ) );

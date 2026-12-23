@@ -182,6 +182,7 @@ abstract class Abstract_WhoDat implements WhoDat_Interface {
 	 * not, is a fatal error for every implementer that does not declare it.
 	 *
 	 * @since 5.29.5
+	 * @since 5.31.4 Sent the request through get_response().
 	 *
 	 * @param string $endpoint          The endpoint path.
 	 * @param array  $query_args        Query args appended to the URL.
@@ -190,16 +191,37 @@ abstract class Abstract_WhoDat implements WhoDat_Interface {
 	 * @return mixed The decoded response body, or null when the request could not be made.
 	 */
 	protected function get_with_request_args( string $endpoint, array $query_args = [], array $request_arguments = [] ) {
+		$response = $this->get_response( $endpoint, $query_args, $request_arguments );
+
+		if ( null === $response ) {
+			return null;
+		}
+
+		return json_decode( wp_remote_retrieve_body( $response ), true );
+	}
+
+	/**
+	 * Sends a GET request to WhoDat and returns the whole response, so the caller can read its status.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param string               $endpoint          The endpoint path.
+	 * @param array<string, mixed> $query_args        Query args appended to the URL.
+	 * @param array<string, mixed> $request_arguments Arguments passed on to wp_remote_get().
+	 *
+	 * @return array<string, mixed>|null The wp_remote_get() response, or null when the request could not be made.
+	 */
+	protected function get_response( string $endpoint, array $query_args = [], array $request_arguments = [] ): ?array {
 		$url = $this->get_api_url( $endpoint, $query_args );
 
-		$request = wp_remote_get( $url, $request_arguments ); // phpcs:ignore WordPress.WP.AlternativeFunctions.remote_get_remote_get, WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get
+		$response = wp_remote_get( $url, $request_arguments ); // phpcs:ignore WordPress.WP.AlternativeFunctions.remote_get_remote_get, WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get
 
-		if ( is_wp_error( $request ) ) {
-			$this->log_error( 'WhoDat request error:', $request->get_error_message(), $url );
+		if ( is_wp_error( $response ) ) {
+			$this->log_error( 'WhoDat request error:', $response->get_error_message(), $url );
 
 			return null;
 		}
 
-		return json_decode( wp_remote_retrieve_body( $request ), true );
+		return $response;
 	}
 }

@@ -10,6 +10,7 @@
 namespace TEC\Tickets\Seating\Service;
 
 use Exception;
+use TEC\Common\StellarWP\DB\DB;
 use TEC\Tickets\Seating\Logging;
 
 /**
@@ -60,6 +61,15 @@ class Updater {
 	private string $fetch_url;
 
 	/**
+	 * The callback to use to prepare the tables for the update.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var callable|null
+	 */
+	private $before_update;
+
+	/**
 	 * Updater constructor.
 	 *
 	 * since 5.16.0
@@ -100,27 +110,14 @@ class Updater {
 	 * Updates the data from the service.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 The callback runs in `store_fetched_data`, once every page was fetched.
 	 *
 	 * @param callable $before_update The callback to use to prepare the tables for the update.
 	 *
 	 * @return $this The instance of the Updater, for chaining.
 	 */
 	public function update_from_service( callable $before_update ): self {
-		if ( ! $this->should_update_from_service ) {
-			return $this;
-		}
-
-		try {
-			$before_update();
-		} catch ( Exception $e ) {
-			$this->log_error(
-				'Preparing for the update from the service.',
-				[
-					'source' => __METHOD__,
-					'error'  => $e->getMessage(),
-				]
-			);
-		}
+		$this->before_update = $before_update;
 
 		return $this;
 	}
@@ -130,6 +127,7 @@ class Updater {
 	 *
 	 * @since 5.16.0
 	 * @since 5.31.2.1 Logged the error message of a request that fails before any response.
+	 * @since 5.31.4 Fetches every page before changing the stored data, and replaces it in one transaction.
 	 *
 	 * @param callable $insert The callback to use to insert the data into the database.
 	 *
@@ -140,7 +138,9 @@ class Updater {
 			return true;
 		}
 
-		$next = null;
+		$pages    = [];
+		$followed = [];
+		$next     = null;
 		do {
 			// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get
 			$response = wp_remote_get(
@@ -193,6 +193,9 @@ class Updater {
 				$decoded
 				&& is_array( $decoded )
 				&& isset( $decoded['data'], $decoded['data']['items'], $decoded['data']['next'] )
+				&& is_array( $decoded['data']['items'] )
+				&& count( array_filter( $decoded['data']['items'], 'is_array' ) ) === count( $decoded['data']['items'] )
+				&& ( false === $decoded['data']['next'] || is_string( $decoded['data']['next'] ) )
 			) ) {
 				$this->log_error(
 					'Malformed response body from service.',
@@ -205,22 +208,50 @@ class Updater {
 				return false;
 			}
 
-			try {
-				$insert( $decoded['data']['items'] );
-			} catch ( \Exception $e ) {
+			$pages[] = $decoded['data']['items'];
+			$next    = $decoded['data']['next'] ?: null;
+
+			if ( $next && in_array( $next, $followed, true ) ) {
 				$this->log_error(
-					'Inserting the data into the database.',
+					'Repeated pagination cursor from service.',
 					[
 						'source' => __METHOD__,
-						'error'  => $e->getMessage(),
 					]
 				);
 
 				return false;
 			}
 
-			$next = $decoded['data']['next'] ?: null;
+			$followed[] = $next;
 		} while ( $next );
+
+		try {
+			DB::transaction(
+				function () use ( $pages, $insert ): void {
+					if ( $this->before_update ) {
+						( $this->before_update )();
+					}
+
+					foreach ( $pages as $items ) {
+						$inserted = $insert( $items );
+
+						if ( false === $inserted || ( $items && ! $inserted ) ) {
+							throw new Exception( 'No row of a fetched page was stored.' );
+						}
+					}
+				}
+			);
+		} catch ( Exception $e ) {
+			$this->log_error(
+				'Inserting the data into the database.',
+				[
+					'source' => __METHOD__,
+					'error'  => $e->getMessage(),
+				]
+			);
+
+			return false;
+		}
 
 		set_transient( $this->transient, time(), $this->expiration );
 

@@ -66,6 +66,15 @@ window.tribe.tickets.commerce.gateway.paypal.signup = {};
 	obj.onboardNonce = tecTicketsCommerceGatewayPayPalSignup.onboardNonce;
 
 	/**
+	 * REST API nonce, so the on boarding request runs as the current user.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @type {string}
+	 */
+	obj.restNonce = tecTicketsCommerceGatewayPayPalSignup.restNonce;
+
+	/**
 	 * PayPal Refresh Connect URL nonce.
 	 *
 	 * @since 5.2.0
@@ -124,6 +133,7 @@ window.tribe.tickets.commerce.gateway.paypal.signup = {};
 			method: 'POST',
 			headers: {
 				'content-type': 'application/json',
+				'X-WP-Nonce': obj.restNonce,
 			},
 			body: JSON.stringify( {
 				auth_code: authCode,

@@ -12,33 +12,26 @@ declare( strict_types=1 );
 namespace TEC\Tickets\Commerce\Gateways\Stripe\Key_Storage;
 
 use TEC\Common\Encryption\Encryption;
+use TEC\Common\Encryption\Secrets\Field;
+use TEC\Common\Encryption\Secrets\Option;
+use TEC\Common\Encryption\Secrets\Registry;
 use TEC\Tickets\Commerce\Gateways\Stripe\Merchant;
 use TEC\Tickets\Commerce\Gateways\Stripe\Webhooks;
 use Tribe__Main as Tribe_Main;
 
 /**
- * Encrypts the Stripe access tokens in the signup data and the webhook secrets in the Tribe options, and decrypts them.
+ * Declares where the Stripe credentials are stored: the access and refresh tokens in the signup data, and the webhook
+ * signing secret and the known webhook secrets in the Tribe options. Common's secret registry keeps them encrypted and
+ * gives every reader the plain values.
  *
- * A value that is empty or already encrypted is stored as it is. A value that cannot be encrypted is stored as it is
- * too, so payments keep working. A value stored without encryption reads as it is; one that cannot be decrypted reads
- * as an empty string, so Stripe reads as not connected.
- *
- * Defining TEC_DISABLE_ENCRYPTION as true stores the credentials decrypted.
+ * When the loaded common has the encryption class but no registry, nothing is encrypted, and the credentials an earlier
+ * version encrypted are decrypted on read here; one that cannot be decrypted reads as an empty string, so Stripe reads
+ * as not connected.
  *
  * @since 5.31.3.1
+ * @since 5.31.4 Declares the credentials to the secret registry of common instead of encrypting them itself.
  */
 final class Storage {
-	/**
-	 * Name of the constant that, defined as true, stores the credentials decrypted. Values encrypted before it was
-	 * defined are stored decrypted on the next admin request; removing it encrypts them again the same way. Values
-	 * that cannot be decrypted are kept as they are.
-	 *
-	 * @since 5.31.3.1
-	 *
-	 * @var string
-	 */
-	private const DISABLE_CONSTANT = 'TEC_DISABLE_ENCRYPTION';
-
 	/**
 	 * Modes the signup data holds credentials for.
 	 *
@@ -78,36 +71,56 @@ final class Storage {
 	}
 
 	/**
+	 * Declares the locations of the Stripe credentials, with the contexts they were first encrypted with.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param Registry $registry The secret registry.
+	 *
+	 * @return void
+	 */
+	public function declare_secrets( Registry $registry ): void {
+		foreach ( $this->get_secrets() as [ $location, $fields ] ) {
+			$registry->add( $location, ...$fields );
+		}
+	}
+
+	/**
+	 * Removes the declarations of the Stripe credentials. The stored values stay as they are.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @param Registry $registry The secret registry.
+	 *
+	 * @return void
+	 */
+	public function remove_secrets( Registry $registry ): void {
+		foreach ( $this->get_secrets() as [ $location, $fields ] ) {
+			$registry->remove( $location, ...$fields );
+		}
+	}
+
+	/**
 	 * Returns the signup data with each access and refresh token encrypted.
 	 *
 	 * @since 5.31.3.1
+	 * @deprecated 5.31.4 Common's secret registry encrypts the signup data as it is stored. Use `Registry::encrypt()`.
 	 *
 	 * @param mixed $signup_data The signup data about to be stored.
 	 *
 	 * @return mixed
 	 */
 	public function encrypt_signup_data( $signup_data ) {
-		if ( ! is_array( $signup_data ) ) {
+		_deprecated_function( __METHOD__, '5.31.4', 'TEC\Common\Encryption\Secrets\Registry::encrypt' );
+
+		if ( ! class_exists( Registry::class ) ) {
 			return $signup_data;
 		}
 
-		foreach ( self::MODES as $mode ) {
-			if ( ! isset( $signup_data[ $mode ] ) || ! is_object( $signup_data[ $mode ] ) ) {
-				continue;
-			}
+		$name = $this->merchant->get_signup_data_key();
 
-			$credentials = clone $signup_data[ $mode ];
-
-			foreach ( self::TOKEN_FIELDS as $field ) {
-				if ( isset( $credentials->{$field} ) ) {
-					$credentials->{$field} = $this->encrypt( $credentials->{$field}, $this->get_token_context( $mode, $field ) );
-				}
-			}
-
-			$signup_data[ $mode ] = $credentials;
-		}
-
-		return $signup_data;
+		// The value is not compared with the stored one, so it is encrypted as it is.
+		return tribe( Registry::class )->encrypt( new Option( $name ), $name, $signup_data, null, true );
 	}
 
 	/**
@@ -118,6 +131,7 @@ final class Storage {
 	 * empty signing secret does not replace one that cannot be decrypted.
 	 *
 	 * @since 5.31.3.1
+	 * @deprecated 5.31.4 Common's secret registry encrypts the Tribe options as they are stored. Use `Registry::encrypt()`.
 	 *
 	 * @param mixed $settings     The Tribe options about to be stored.
 	 * @param mixed $old_settings The Tribe options stored now.
@@ -125,36 +139,13 @@ final class Storage {
 	 * @return mixed
 	 */
 	public function encrypt_settings( $settings, $old_settings = [] ) {
-		if ( ! is_array( $settings ) ) {
+		_deprecated_function( __METHOD__, '5.31.4', 'TEC\Common\Encryption\Secrets\Registry::encrypt' );
+
+		if ( ! class_exists( Registry::class ) ) {
 			return $settings;
 		}
 
-		$signing_key = Webhooks::$option_webhooks_signing_key;
-
-		if ( isset( $settings[ $signing_key ] ) ) {
-			$settings[ $signing_key ] = $this->encrypt( $settings[ $signing_key ], $signing_key );
-			$stored_signing_key       = is_array( $old_settings ) ? ( $old_settings[ $signing_key ] ?? null ) : null;
-
-			if (
-				'' === $settings[ $signing_key ]
-				&& is_string( $stored_signing_key )
-				&& $this->is_unreadable( $stored_signing_key, $signing_key )
-			) {
-				$settings[ $signing_key ] = $stored_signing_key;
-			}
-		}
-
-		$known_webhooks = Webhooks::OPTION_KNOWN_WEBHOOKS;
-
-		if ( isset( $settings[ $known_webhooks ] ) && is_array( $settings[ $known_webhooks ] ) ) {
-			foreach ( $settings[ $known_webhooks ] as $id => $secret ) {
-				$settings[ $known_webhooks ][ $id ] = $this->encrypt( $secret, $known_webhooks );
-			}
-
-			$settings[ $known_webhooks ] += $this->get_unreadable_known_webhooks( $old_settings );
-		}
-
-		return $settings;
+		return tribe( Registry::class )->encrypt( new Option( Tribe_Main::OPTIONNAME ), Tribe_Main::OPTIONNAME, $settings, $old_settings );
 	}
 
 	/**
@@ -212,84 +203,42 @@ final class Storage {
 	 * Returns whether the access token of the active mode is encrypted but cannot be decrypted.
 	 *
 	 * @since 5.31.3.1
+	 * @since 5.31.4 Asks the secret registry of common when it has one.
 	 *
 	 * @return bool
 	 */
 	public function is_access_token_unreadable(): bool {
-		$mode         = $this->merchant->get_mode();
-		$signup_data  = get_option( $this->merchant->get_signup_data_key() );
-		$access_token = $signup_data[ $mode ]->access_token ?? null;
+		if ( ! class_exists( Registry::class ) ) {
+			$mode = $this->merchant->get_mode();
+			$keys = get_option( $this->merchant->get_signup_data_key() );
 
-		if ( ! is_string( $access_token ) ) {
-			return false;
+			return isset( $keys[ $mode ]->access_token )
+				&& is_string( $keys[ $mode ]->access_token )
+				&& $this->is_unreadable( $keys[ $mode ]->access_token, $this->get_token_context( $mode, 'access_token' ) );
 		}
 
-		return $this->is_unreadable( $access_token, $this->get_token_context( $mode, 'access_token' ) );
+		return tribe( Registry::class )->is_unreadable( $this->merchant->get_signup_data_key(), $this->merchant->get_mode() . '.access_token' );
 	}
 
 	/**
 	 * Saves the signup data and the Tribe options again when they hold a credential stored without encryption, or one
 	 * stored encrypted while TEC_DISABLE_ENCRYPTION is true.
 	 *
-	 * The check reads autoloaded options only, so it can run on every admin request until no such credential is left.
-	 *
 	 * @since 5.31.3.1
+	 * @deprecated 5.31.4 Common's secret registry converts stored values on an admin request. Use `Registry::convert()`.
 	 *
 	 * @return void
 	 */
 	public function encrypt_stored_values(): void {
-		$signup_data_key = $this->merchant->get_signup_data_key();
-		$signup_data     = get_option( $signup_data_key );
+		_deprecated_function( __METHOD__, '5.31.4', 'TEC\Common\Encryption\Secrets\Registry::convert' );
 
-		if ( maybe_serialize( $this->encrypt_signup_data( $signup_data ) ) !== maybe_serialize( $signup_data ) ) {
-			update_option( $signup_data_key, $signup_data );
+		if ( ! class_exists( Registry::class ) ) {
+			return;
 		}
 
-		$settings = get_option( Tribe_Main::OPTIONNAME );
-
-		if ( $this->encrypt_settings( $settings ) !== $settings ) {
-			update_option( Tribe_Main::OPTIONNAME, $settings );
+		foreach ( [ $this->merchant->get_signup_data_key(), Tribe_Main::OPTIONNAME ] as $name ) {
+			tribe( Registry::class )->convert( new Option( $name ), $name );
 		}
-	}
-
-	/**
-	 * Returns a value encrypted when it is a non-empty string stored without encryption. While TEC_DISABLE_ENCRYPTION
-	 * is true, returns it decrypted instead, or as it is when it cannot be decrypted.
-	 *
-	 * @since 5.31.3.1
-	 *
-	 * @param mixed  $value   The value about to be stored.
-	 * @param string $context The field the value is stored in.
-	 *
-	 * @return mixed
-	 */
-	private function encrypt( $value, string $context ) {
-		if ( ! is_string( $value ) || '' === $value ) {
-			return $value;
-		}
-
-		$encryption = new Encryption( $value, $context );
-
-		if ( $this->is_disabled() ) {
-			return $encryption->is_encrypted() ? ( $encryption->decrypt() ?? $value ) : $value;
-		}
-
-		if ( $encryption->is_encrypted() ) {
-			return $value;
-		}
-
-		return $encryption->encrypt() ?? $value;
-	}
-
-	/**
-	 * Returns whether TEC_DISABLE_ENCRYPTION is defined as true.
-	 *
-	 * @since 5.31.3.1
-	 *
-	 * @return bool
-	 */
-	private function is_disabled(): bool {
-		return defined( self::DISABLE_CONSTANT ) && true === constant( self::DISABLE_CONSTANT );
 	}
 
 	/**
@@ -329,30 +278,32 @@ final class Storage {
 	}
 
 	/**
-	 * Returns the known webhooks of the Tribe options whose secret cannot be decrypted.
+	 * Returns the locations of the Stripe credentials and their fields.
 	 *
-	 * @since 5.31.3.1
+	 * @since 5.31.4
 	 *
-	 * @param mixed $settings The Tribe options.
-	 *
-	 * @return array<string, string>
+	 * @return array<array{0: Option, 1: Field[]}>
 	 */
-	private function get_unreadable_known_webhooks( $settings ): array {
-		$known_webhooks = Webhooks::OPTION_KNOWN_WEBHOOKS;
+	private function get_secrets(): array {
+		$token_fields = [];
 
-		if ( ! is_array( $settings ) || ! isset( $settings[ $known_webhooks ] ) || ! is_array( $settings[ $known_webhooks ] ) ) {
-			return [];
-		}
-
-		$unreadable = [];
-
-		foreach ( $settings[ $known_webhooks ] as $id => $secret ) {
-			if ( is_string( $secret ) && $this->is_unreadable( $secret, $known_webhooks ) ) {
-				$unreadable[ $id ] = $secret;
+		foreach ( self::MODES as $mode ) {
+			foreach ( self::TOKEN_FIELDS as $field ) {
+				$token_fields[] = new Field( $mode . '.' . $field, $this->get_token_context( $mode, $field ) );
 			}
 		}
 
-		return $unreadable;
+		return [
+			[ new Option( $this->merchant->get_signup_data_key() ), $token_fields ],
+			[
+				new Option( Tribe_Main::OPTIONNAME ),
+				[
+					new Field( Webhooks::$option_webhooks_signing_key, Webhooks::$option_webhooks_signing_key ),
+					// A known webhook that cannot be decrypted is left out, so WhoDat creates a webhook with a new secret.
+					new Field( Webhooks::OPTION_KNOWN_WEBHOOKS . '.*', Webhooks::OPTION_KNOWN_WEBHOOKS, Field::UNREADABLE_DROP ),
+				],
+			],
+		];
 	}
 
 	/**

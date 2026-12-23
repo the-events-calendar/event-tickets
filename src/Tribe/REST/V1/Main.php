@@ -344,23 +344,24 @@ class Tribe__Tickets__REST__V1__Main extends Tribe__REST__Main {
 	 * Return if the request has a valid api key.
 	 *
 	 * @since 5.5.0
+	 * @since 5.31.4 Compares the key in constant time.
 	 *
 	 * @return bool True if the request has a valid api key, false otherwise.
 	 */
 	public function request_has_valid_api_key() : bool {
 		$option = tribe_get_option( 'tickets-plus-qr-options-api-key', '' );
 
-		if ( empty( $option ) ) {
+		if ( empty( $option ) || ! is_string( $option ) ) {
 			return false;
 		}
 
 		$request_var = tribe_get_request_var( 'api_key' );
 
-		if ( empty( $request_var ) || $option !== $request_var ) {
+		if ( empty( $request_var ) || ! is_string( $request_var ) ) {
 			return false;
 		}
 
-		return true;
+		return hash_equals( $option, $request_var );
 	}
 
 }

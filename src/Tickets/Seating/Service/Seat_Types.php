@@ -139,6 +139,7 @@ class Seat_Types {
 	 * Updates the seat types from the service by updating the caches and custom tables.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Keeps the stored Seat Types when fetching them fails, and replaces them in one transaction once every page was fetched.
 	 *
 	 * @param bool $force If true, the seat types will be updated even if they are up-to-date.
 	 *

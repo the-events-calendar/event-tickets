@@ -1,5 +1,7 @@
 <?php
 
+use TEC\Common\StellarWP\AdminNotices\AdminNotice;
+use TEC\Common\StellarWP\AdminNotices\AdminNotices;
 use TEC\Tickets\Event;
 use TEC\Tickets\Admin\Attendees\Page as Attendees_Page;
 
@@ -34,6 +36,15 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 	 * @var string $per_page_option
 	 */
 	protected $per_page_option;
+
+	/**
+	 * The number of selected attendees the bulk check-in, or its undo, left unchanged.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @var int
+	 */
+	protected $unchanged_attendees = 0;
 
 	/**
 	 * Whether this table already handled the request's bulk or row action.
@@ -901,6 +912,10 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 	 * Process the checking-in of selected attendees from the Attendees table.
 	 *
 	 * @since 5.31.2 Skips the attendees the current user cannot check in.
+	 * @since 5.31.4 Checks the attendees in to the event of the page, expires the attendee data cached before, and
+	 *            counts the attendees it did not check in.
+	 *
+	 * @return void
 	 */
 	protected function do_check_in() {
 		$attendee_ids = $this->get_action_ids();
@@ -910,24 +925,43 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 		}
 
 		/** @var Tribe__Tickets__Attendees $attendees */
-		$attendees = tribe( 'tickets.attendees' );
-		$event_id  = $this->get_post_id();
+		$attendees  = tribe( 'tickets.attendees' );
+		$event_id   = $this->get_post_id();
+		$checked_in = false;
 
 		foreach ( $attendee_ids as $attendee ) {
 			list( $id, $addon ) = $this->attendee_reference( $attendee );
 
-			if ( false === $id || ! $attendees->user_can_check_in_attendee( $id, $event_id ) ) {
+			if (
+				false === $id
+				|| ! $attendees->user_can_check_in_attendee( $id, $event_id )
+				|| ! $addon->checkin( $id, false, $event_id )
+			) {
+				++$this->unchanged_attendees;
 				continue;
 			}
 
-			$addon->checkin( $id );
+			$checked_in = true;
 		}
+
+		if ( ! $checked_in ) {
+			return;
+		}
+
+		/*
+		 * The check-in filters read each attendee before its check-in is stored, and that read is cached. Expire it,
+		 * or the table this request lists next shows the attendees as not checked in.
+		 */
+		tribe( 'cache' )->set_last_occurrence( Tribe__Cache_Listener::TRIGGER_SAVE_POST );
 	}
 
 	/**
 	 * Process the undoing of a check-in of selected attendees from the Attendees table.
 	 *
 	 * @since 5.31.2 Skips the attendees the current user cannot check in.
+	 * @since 5.31.4 Counts the attendees whose check-in it did not undo, and expires the cached attendees list.
+	 *
+	 * @return void
 	 */
 	protected function do_uncheck_in() {
 		$attendee_ids = $this->get_action_ids();
@@ -937,19 +971,76 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 		}
 
 		/** @var Tribe__Tickets__Attendees $attendees */
-		$attendees = tribe( 'tickets.attendees' );
-		$event_id  = $this->get_post_id();
+		$attendees    = tribe( 'tickets.attendees' );
+		$event_id     = $this->get_post_id();
+		$unchecked_in = false;
 
 		foreach ( $attendee_ids as $attendee ) {
 
 			list( $id, $addon ) = $this->attendee_reference( $attendee );
 
-			if ( false === $id || ! $attendees->user_can_check_in_attendee( $id, $event_id ) ) {
+			if (
+				false === $id
+				|| ! $attendees->user_can_check_in_attendee( $id, $event_id )
+				|| ! $addon->uncheckin( $id )
+			) {
+				++$this->unchanged_attendees;
 				continue;
 			}
 
-			$addon->uncheckin( $id );
+			$unchecked_in = true;
 		}
+
+		if ( ! $unchecked_in ) {
+			return;
+		}
+
+		// The list cached before the undo still shows the attendees as checked in.
+		tribe( 'cache' )->set_last_occurrence( Tribe__Cache_Listener::TRIGGER_SAVE_POST );
+	}
+
+	/**
+	 * Prints a notice with the number of selected attendees the bulk check-in, or its undo, left unchanged.
+	 *
+	 * @since 5.31.4
+	 *
+	 * @return void
+	 */
+	public function print_unchanged_attendees_notice(): void {
+		if ( ! $this->unchanged_attendees ) {
+			return;
+		}
+
+		if ( 'uncheck_in' === $this->current_action() ) {
+			$message = sprintf(
+				// Translators: %d is the number of attendees whose check-in was not undone.
+				_n(
+					'%d selected attendee was not changed: their check-in could not be undone.',
+					'%d selected attendees were not changed: their check-in could not be undone.',
+					$this->unchanged_attendees,
+					'event-tickets'
+				),
+				$this->unchanged_attendees
+			);
+		} else {
+			$message = sprintf(
+				// Translators: %d is the number of attendees who were not checked in.
+				_n(
+					'%d selected attendee was not checked in.',
+					'%d selected attendees were not checked in.',
+					$this->unchanged_attendees,
+					'event-tickets'
+				),
+				$this->unchanged_attendees
+			);
+		}
+
+		$notice = ( new AdminNotice( 'tec-tickets-attendees-unchanged', '<p>' . esc_html( $message ) . '</p>' ) )
+			->urgency( 'warning' )
+			->inline()
+			->withWrapper();
+
+		echo wp_kses_post( AdminNotices::render( $notice, false ) );
 	}
 
 	/**
@@ -1068,6 +1159,7 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 	 * @since 5.8.4 Adding caching to eliminate method running multiple times.
 	 * @since 5.29.5.1 Only a sortable column and an `ASC`/`DESC` direction are read from the request.
 	 * @since 5.31.2 Lists the attendees of the event the table was built for, not of the one in the request.
+	 * @since 5.31.4 Expires the cached list when a post is saved, or attendees are checked in in bulk.
 	 *
 	 * @return void
 	 */
@@ -1143,7 +1235,7 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 		$cache_key = apply_filters( 'tec_tickets_attendees_table_cache_key', $cache_key, $args, $event_id );
 
 		// If we have a cached version of the attendees, use that.
-		$cached = $cache->get( $cache_key );
+		$cached = $cache->get( $cache_key, Tribe__Cache_Listener::TRIGGER_SAVE_POST );
 		if ( false !== $cached ) {
 			$this->items = $cached;
 			return;
@@ -1157,7 +1249,7 @@ class Tribe__Tickets__Attendees_Table extends WP_List_Table {
 		}
 
 		$this->items = $items;
-		$cache->set( $cache_key, $items, 60 );
+		$cache->set( $cache_key, $items, 60, Tribe__Cache_Listener::TRIGGER_SAVE_POST );
 
 		$this->set_pagination_args( $pagination_args );
 	}

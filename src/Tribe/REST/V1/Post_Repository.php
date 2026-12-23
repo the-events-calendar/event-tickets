@@ -778,6 +778,7 @@ class Tribe__Tickets__REST__V1__Post_Repository
 	 * Returns a ticket attendees list.
 	 *
 	 * @since 5.29.5 Reindexes the attendees so they always encode as a JSON array.
+	 * @since 5.31.4 Excluded attendees of orders in a non-public status for requests without manage access.
 	 *
 	 * @param int $ticket_id The ticket ID.
 	 *
@@ -796,6 +797,10 @@ class Tribe__Tickets__REST__V1__Post_Repository
 		$query = tribe_attendees( 'restv1' )
 			->permission( $permission )
 			->where( 'ticket', $ticket_id );
+
+		if ( ! $has_manage_access ) {
+			$query->where( 'order_status', 'public' );
+		}
 
 		if ( ! $has_manage_access && 'Tribe__Tickets__RSVP' === $ticket_object->provider_class ) {
 			// if we are dealing with an RSVP ticket then the attendee must be going to show.

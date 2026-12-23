@@ -124,6 +124,6 @@ All V2 code lives under `src/Tickets/RSVP/V2/`, registered by a single Controlle
 
 ### Tests
 
-* **`tests/rsvp_v2_integration/`** — dedicated integration suite with one test class per production class above
+* **`tests/features/rsvp-v2/et/integration/`** (from the monorepo root) — dedicated ET suite `rsvp_v2_et_integration` with one test class per production class above
   (repositories, cart, REST endpoint/properties, metabox, frontend, block editor, settings, attendees, etc.), plus
   HTML/REST snapshot coverage (metabox states, `data-iac` attribute, single-order-page integration).

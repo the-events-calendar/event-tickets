@@ -2,6 +2,7 @@
 
 namespace TEC\Tickets\Commerce\Gateways\Stripe;
 
+use TEC\Common\Encryption\Secrets\Registry;
 use TEC\Tickets\Commerce\Gateways\Contracts\Abstract_Merchant;
 use TEC\Tickets\Commerce\Gateways\Stripe\Key_Storage\Controller as Key_Storage_Controller;
 use TEC\Tickets\Commerce\Gateways\Stripe\Key_Storage\Storage;
@@ -135,6 +136,7 @@ class Merchant extends Abstract_Merchant {
 	 * @since 5.3.0
 	 * @since 5.31.3.1 Returns the stored client secret decrypted, or an empty string when it cannot be decrypted. Returns it as
 	 *            stored when the loaded common has no encryption class.
+	 * @since 5.31.4 Returns the access token as read when the secret registry of common decrypts it on read.
 	 *
 	 * @return string
 	 */
@@ -145,7 +147,7 @@ class Merchant extends Abstract_Merchant {
 			return '';
 		}
 
-		if ( ! tribe( Key_Storage_Controller::class )->is_active() ) {
+		if ( ! tribe( Key_Storage_Controller::class )->is_active() || class_exists( Registry::class ) ) {
 			return $keys[ $this->get_mode() ]->access_token;
 		}
 

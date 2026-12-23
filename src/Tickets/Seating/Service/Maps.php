@@ -169,6 +169,7 @@ class Maps {
 	 * Updates the Maps from the service by updating the caches and custom tables.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Keeps the stored Maps when fetching them fails, and replaces them in one transaction once every page was fetched.
 	 *
 	 * @param bool $force If true, the Maps will be updated even if they are up-to-date.
 	 *
@@ -243,6 +244,7 @@ class Maps {
 	 * Deletes a map from the service.
 	 *
 	 * @since 5.16.0
+	 * @since 5.31.4 Expires the stored Layouts and Seat Types without emptying them; their next update replaces them.
 	 *
 	 * @param string $map_id The ID of the map.
 	 *
@@ -269,7 +271,7 @@ class Maps {
 
 		if ( ! is_wp_error( $response ) && 200 === $code ) {
 			self::invalidate_cache();
-			Layouts::invalidate_cache();
+			Layouts::invalidate_cache( false );
 
 			return true;
 		}
