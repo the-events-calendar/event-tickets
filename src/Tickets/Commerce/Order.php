@@ -1300,12 +1300,17 @@ class Order extends Abstract_Order {
 	 *
 	 * @since 5.3.0
 	 * @since 5.14.0 Update to fetch latest order in the case of multiple orders with the same gateway order id.
+	 * @since 5.31.4.1 Returns null for a gateway order id that is not a non-empty string.
 	 *
 	 * @param string $gateway_order_id The gateway order id.
 	 *
 	 * @return mixed|WP_Post|null
 	 */
 	public function get_from_gateway_order_id( $gateway_order_id ) {
+		if ( ! is_string( $gateway_order_id ) || '' === $gateway_order_id ) {
+			return null;
+		}
+
 		return tec_tc_orders()->by_args(
 			[
 				'order_by'         => 'ID',
@@ -1320,12 +1325,17 @@ class Order extends Abstract_Order {
 	 * Get the IDs of orders associated with a given gateway order id.
 	 *
 	 * @since 5.24.0
+	 * @since 5.31.4.1 Returns an empty array for a gateway order id that is not a non-empty string.
 	 *
 	 * @param string $gateway_order_id The gateway order id.
 	 *
 	 * @return int[]
 	 */
 	public function get_order_ids_from_gateway_order_id( $gateway_order_id ): array {
+		if ( ! is_string( $gateway_order_id ) || '' === $gateway_order_id ) {
+			return [];
+		}
+
 		return (array) tec_tc_orders()->by_args(
 			[
 				'order_by'         => 'ID',

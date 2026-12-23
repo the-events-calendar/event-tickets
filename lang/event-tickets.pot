@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-18T16:46:17+00:00\n"
+"POT-Creation-Date: 2026-12-23T20:09:13+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: event-tickets\n"
@@ -8728,16 +8728,16 @@ msgid "Failed to update the order with the new Square order ID."
 msgstr ""
 
 #. translators: %d is the offset of the coupon.
-#: src/Tickets/Commerce/Gateways/Square/Order.php:823
+#: src/Tickets/Commerce/Gateways/Square/Order.php:827
 #, php-format
 msgid "Square Applied Discount %d"
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/Order.php:1250
+#: src/Tickets/Commerce/Gateways/Square/Order.php:1254
 msgid "Order has no Square order ID."
 msgstr ""
 
-#: src/Tickets/Commerce/Gateways/Square/Order.php:1273
+#: src/Tickets/Commerce/Gateways/Square/Order.php:1277
 msgid "Square order not found."
 msgstr ""
 
@@ -9438,7 +9438,7 @@ msgctxt "navigation link block description"
 msgid "A link to an order."
 msgstr ""
 
-#: src/Tickets/Commerce/Order.php:1764
+#: src/Tickets/Commerce/Order.php:1774
 msgid "Square POS"
 msgstr ""
 
@@ -13613,14 +13613,20 @@ msgstr ""
 msgid "RSVP is temporarily disabled while migrating to Tickets Commerce."
 msgstr ""
 
+#. translators: %d: The row number in the CSV file.
+#: src/Tribe/CSV_Importer/RSVP_Importer.php:540
+#, php-format
+msgid "Skipped row %d: the event cannot be edited by the user who started the import."
+msgstr ""
+
 #. Translators: %s is the event title.
-#: src/Tribe/CSV_Importer/RSVP_Importer.php:539
+#: src/Tribe/CSV_Importer/RSVP_Importer.php:549
 #, php-format
 msgid "ticket_name is required, event %s."
 msgstr ""
 
 #. Translators: %s is the event title.
-#: src/Tribe/CSV_Importer/RSVP_Importer.php:549
+#: src/Tribe/CSV_Importer/RSVP_Importer.php:559
 #, php-format
 msgid "Recurring event tickets are not supported, event %s."
 msgstr ""

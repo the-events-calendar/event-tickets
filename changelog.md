@@ -1,5 +1,11 @@
 # Changelog
 
+### [5.31.4.1] 2026-12-23
+
+* Security - Hardened how Tickets Commerce looks up and shows orders on the order confirmation page.
+* Security - Hardened the permission checks of the RSVP CSV import.
+* Language - 2 new strings added, 28 updated, 0 fuzzied, and 0 obsoleted.
+
 ### [5.31.4] 2026-12-21
 
 * Deprecated - Deprecated the Stripe key storage methods encrypt_signup_data(), encrypt_settings() and encrypt_stored_values(), which the shared encrypted storage of Common replaces.

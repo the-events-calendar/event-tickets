@@ -2,7 +2,7 @@
 
 Contributors: theeventscalendar, stellarwp, nexcess, bordoni, deblynprado, dpantazis, filipecouto, jehromegriffiths1, jentheo, larodiel, leahkoerper, sdokus, vicskf
 Tags: tickets, event registration, RSVP, ticket sales, attendee management
-Stable tag: 5.31.4
+Stable tag: 5.31.4.1
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -205,6 +205,12 @@ Check out our extensive [knowledgebase](https://evnt.is/18wm) for articles on us
 
 
 == Changelog ==
+
+= [5.31.4.1] 2026-12-23 =
+
+* Security - Hardened how Tickets Commerce looks up and shows orders on the order confirmation page.
+* Security - Hardened the permission checks of the RSVP CSV import.
+* Language - 2 new strings added, 28 updated, 0 fuzzied, and 0 obsoleted.
 
 = [5.31.4] 2026-12-21 =
 

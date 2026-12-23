@@ -534,6 +534,16 @@ class Tribe__Tickets__CSV_Importer__RSVP_Importer extends Tribe__Events__Importe
 			return false;
 		}
 
+		if ( ! $this->can_edit_event( $event->ID ) ) {
+			$this->row_message = sprintf(
+				/* translators: %d: The row number in the CSV file. */
+				esc_html__( 'Skipped row %d: the event cannot be edited by the user who started the import.', 'event-tickets' ),
+				$this->get_last_completed_row()
+			);
+
+			return false;
+		}
+
 		if ( ! $this->is_rsvp_v2() && empty( $this->get_value_by_key( $record, 'ticket_name' ) ) ) {
 			// Translators: %s is the event title.
 			$this->row_message = sprintf( esc_html__( 'ticket_name is required, event %s.', 'event-tickets' ), $event->post_title );
@@ -554,6 +564,32 @@ class Tribe__Tickets__CSV_Importer__RSVP_Importer extends Tribe__Events__Importe
 		$this->row_message = false;
 
 		return true;
+	}
+
+	/**
+	 * Whether the user running the import can edit the event a row names.
+	 *
+	 * Background batches run with no logged-in user, so the import record's author is checked when there is one.
+	 *
+	 * @since 5.31.4.1
+	 *
+	 * @param int $event_id The ID of the event the row names.
+	 *
+	 * @return bool Whether the event can be edited.
+	 */
+	private function can_edit_event( int $event_id ): bool {
+		$user_id = get_current_user_id();
+
+		if ( $this->is_aggregator && ! empty( $this->aggregator_record->post->post_author ) ) {
+			$user_id = (int) $this->aggregator_record->post->post_author;
+		}
+
+		// WP-CLI runs as no user unless `--user` is passed, and whoever runs it already has full access to the site.
+		if ( ! $user_id && defined( 'WP_CLI' ) && WP_CLI ) {
+			return true;
+		}
+
+		return user_can( $user_id, 'edit_post', $event_id );
 	}
 
 	/**

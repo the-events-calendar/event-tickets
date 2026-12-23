@@ -340,12 +340,16 @@ class Order extends Abstract_Order {
 
 		$callable  = empty( $square_order['refunds'] ) ? [ tribe( Commerce_Order::class ), 'get_from_gateway_order_id' ] : [ $this, 'get_by_refund_id' ];
 		$args      = empty( $square_order['refunds'] ) ? [ $square_order_id ] : [ $square_order['refunds']['0']['id'] ];
-		$order     = $order instanceof WP_Post ? $order : call_user_func( $callable, $args );
+		$order     = $order instanceof WP_Post ? $order : call_user_func_array( $callable, $args );
 		$is_update = $order instanceof WP_Post;
 
 		if ( ! $is_update && empty( $square_order['refunds'] ) ) {
 			$order     = $this->get_by_original_gateway_order_id( $square_order_id );
 			$is_update = $order instanceof WP_Post;
+		}
+
+		if ( ! $is_update && ! empty( $square_order['refunds'] ) ) {
+			return null;
 		}
 
 		if ( ! $is_update && ! $this->settings->is_inventory_sync_enabled() ) {

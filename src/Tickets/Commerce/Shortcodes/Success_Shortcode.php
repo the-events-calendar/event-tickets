@@ -94,6 +94,7 @@ class Success_Shortcode extends Shortcode_Abstract {
 	 * Determine if the current user can view the order details.
 	 *
 	 * @since 5.19.1
+	 * @since 5.31.4.1 Shows a guest order whose key is its own order ID only to administrators.
 	 *
 	 * @param \WP_Post $order The order object.
 	 *
@@ -103,13 +104,15 @@ class Success_Shortcode extends Shortcode_Abstract {
 		// Get the purchaser's user ID or default to 0 for guests.
 		$owner_id = (int) ( $order->purchaser['user_id'] ?? 0 );
 
-		// Show always for guest orders.
-		if ( 0 === $owner_id ) {
+		// Free orders created before 5.18.1.1 used their own post ID as their key.
+		$is_keyed_by_own_id = (string) $order->ID === (string) ( $order->gateway_order_id ?? '' );
+
+		if ( 0 === $owner_id && ! $is_keyed_by_own_id ) {
 			return true;
 		}
 
 		// Show if current user matches the purchaser.
-		if ( get_current_user_id() === $owner_id ) {
+		if ( 0 !== $owner_id && get_current_user_id() === $owner_id ) {
 			return true;
 		}
 
@@ -118,7 +121,6 @@ class Success_Shortcode extends Shortcode_Abstract {
 			return true;
 		}
 
-		// The order is tied to a user, but current user is not the owner or admin.
 		return false;
 	}
 
